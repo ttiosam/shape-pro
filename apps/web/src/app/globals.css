@@ -1,0 +1,84 @@
+/* Tema provisório. Todas as cores e fontes vêm destes tokens; a identidade
+   visual da SHAPE substitui só este bloco. */
+:root {
+  --cor-fundo: #0e0f11;
+  --cor-superficie: #17191c;
+  --cor-borda: #2a2d32;
+  --cor-texto: #f2f3f5;
+  --cor-texto-suave: #a3a8b0;
+  --cor-destaque: #c6f432;
+  --cor-destaque-texto: #0e0f11;
+  --cor-alerta: #ffb020;
+  --cor-erro: #ff5c5c;
+  --raio: 10px;
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte);
+  line-height: 1.5;
+}
+a { color: var(--cor-destaque); }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.8rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; margin: 32px 0 12px; }
+.suave { color: var(--cor-texto-suave); }
+
+.topo {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--cor-borda);
+}
+.marca { font-weight: 800; letter-spacing: 0.08em; text-decoration: none; color: var(--cor-texto); }
+.topo nav { display: flex; gap: 16px; font-size: 0.95rem; }
+
+.grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.cartao {
+  background: var(--cor-superficie); border: 1px solid var(--cor-borda);
+  border-radius: var(--raio); padding: 20px;
+}
+.cartao.destaque { border-color: var(--cor-destaque); }
+.preco { font-size: 1.6rem; font-weight: 700; margin: 8px 0 0; }
+
+form.formulario { display: grid; gap: 14px; max-width: 480px; }
+label { display: grid; gap: 4px; font-size: 0.95rem; }
+input, select, textarea {
+  background: var(--cor-fundo); color: var(--cor-texto);
+  border: 1px solid var(--cor-borda); border-radius: 8px;
+  padding: 10px 12px; font-size: 1rem; font-family: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-destaque); outline-offset: 1px; }
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check input { margin-top: 4px; }
+
+.consentimento-saude {
+  border: 2px solid var(--cor-alerta); border-radius: var(--raio);
+  padding: 16px; background: rgba(255, 176, 32, 0.06);
+}
+.consentimento-saude strong { color: var(--cor-alerta); }
+
+button, .botao {
+  display: inline-block; cursor: pointer; text-decoration: none;
+  background: var(--cor-destaque); color: var(--cor-destaque-texto);
+  border: 0; border-radius: 8px; padding: 10px 16px;
+  font-weight: 700; font-size: 1rem; font-family: inherit;
+}
+button.secundario, .botao.secundario {
+  background: transparent; color: var(--cor-texto); border: 1px solid var(--cor-borda);
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.erro { color: var(--cor-erro); }
+.aviso { color: var(--cor-alerta); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--cor-borda); vertical-align: top; }
+th { color: var(--cor-texto-suave); font-weight: 600; }
+.etiqueta {
+  display: inline-block; padding: 2px 8px; border-radius: 99px;
+  border: 1px solid var(--cor-borda); font-size: 0.8rem;
+}
+.linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

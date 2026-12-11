@@ -1,0 +1,20 @@
+# Pendências que dependem da SHAPE ou de revisão jurídica
+
+Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lançamento.
+
+- [ ] Nomear o responsável técnico (profissional com CREF) que confere fórmulas e aprova protocolos e tabelas.
+- [ ] Reunir as tabelas normativas (ACSM, Pollock & Wilmore, CELAFISCS etc.) com a fonte de cada uma.
+- [ ] Confirmar o uso da versão brasileira validada do PAR-Q+ e sua licença.
+- [ ] Revisão jurídica dos textos em `core.documento_legal` (hoje são minutas `0.1-minuta`): termos de uso,
+      política de privacidade, consentimento de dados de saúde, consentimento de fotos, marketing e
+      autorização de imagem.
+- [ ] Indicar o encarregado de dados (DPO).
+- [ ] Regulamento das Shape Coins (validade, teto, ausência de valor em dinheiro) à luz do CDC.
+- [ ] Contrato com a clínica parceira: preço preferencial, plataforma de teleconsulta, sem comissão.
+- [ ] Processo de conferência do CREF (manual pelo admin no MVP).
+- [ ] Regra para nutricionistas parceiros (exigir CRN?).
+- [ ] Conta no Asaas em nome da SHAPE, com chave de API de sandbox.
+- [ ] Provedor de SMS para login por código (Twilio, MessageBird ou similar, configurado no Supabase).
+- [ ] Confirmar o desconto de membro (sugestão: Evolução 5%, Performance 10%).
+- [ ] Validar pontos, teto e custo de referência da coin após 2 ou 3 meses de uso.
+- [ ] Identidade visual (logo, cores, fontes) para a etapa de acabamento.

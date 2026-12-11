@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { planoAtivo, usuarioAtual } from "@/lib/dados";
+import { NOMES_PAPEL } from "@/lib/regras";
+
+export const dynamic = "force-dynamic";
+
+export default async function MinhaArea({
+  searchParams,
+}: {
+  searchParams: Promise<{ erro?: string }>;
+}) {
+  const { erro } = await searchParams;
+  const usuario = await usuarioAtual();
+  const plano = await planoAtivo();
+  const fim = plano?.fim ? new Date(plano.fim).toLocaleDateString("pt-BR") : null;
+
+  return (
+    <main>
+      {erro === "sem-permissao" && <p className="erro">Você não tem acesso a essa área.</p>}
+      <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
+      <p className="suave">{NOMES_PAPEL[usuario.papel]}</p>
+
+      {usuario.papel === "cliente" && (
+        <section className="cartao">
+          <h2>Seu plano</h2>
+          {plano ? (
+            <p>
+              <strong>{plano.plano_nome}</strong>
+              {fim && <span className="suave"> · válido até {fim}</span>}
+              {plano.desconto_membro_pct > 0 && (
+                <>
+                  <br />
+                  Preço de membro na loja: {Number(plano.desconto_membro_pct)}% de desconto.
+                </>
+              )}
+            </p>
+          ) : (
+            <p>
+              Você ainda não tem um plano ativo. Agende sua avaliação física na loja SHAPE para
+              começar.
+            </p>
+          )}
+        </section>
+      )}
+
+      <h2>Atalhos</h2>
+      <div className="linha">
+        <Link className="botao secundario" href="/app/privacidade">
+          Privacidade e consentimentos
+        </Link>
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/profissional">
+            Sou profissional de Educação Física
+          </Link>
+        )}
+        {usuario.papel === "admin" && (
+          <Link className="botao" href="/admin">
+            Painel do administrador
+          </Link>
+        )}
+        <a className="botao secundario" href="/sair">
+          Sair
+        </a>
+      </div>
+    </main>
+  );
+}

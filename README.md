@@ -1,0 +1,92 @@
+# SHAPE PRO
+
+App da SHAPE Suplementos para avaliação física, treino prescrito por profissional com CREF,
+acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
+https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
+
+## Estado atual: etapa 0 (fundação)
+
+- Monorepo pnpm com o app web (Next.js, PWA) e o pacote do motor de protocolos (etapa 1).
+- Banco Supabase com os schemas `core` (usuários, profissionais, lojas, planos, assinaturas,
+  documentos legais, consentimentos, auditoria) e `saude` (log de acesso; tabelas a partir da etapa 2).
+- Row Level Security em todas as tabelas, testada com 28 testes automatizados.
+- Cadastro com bloqueio de menores de 18 anos (no banco e na tela), aceite dos termos e
+  consentimento destacado de dados de saúde, registrados com versão, data e hora.
+- Login por e-mail e senha ou por código SMS.
+- Área do cliente com plano ativo, desconto de membro e gestão de consentimentos (revogar e autorizar).
+- Solicitação de cadastro de profissional com CREF (nasce pendente).
+- Painel do admin: ativação manual de planos, cancelamento, papéis, conferência de CREF,
+  limite de alunos, vínculo aluno–profissional e edição de preços.
+
+## Estrutura
+
+```
+apps/web               App Next.js (cliente, profissional, atendente, admin)
+packages/protocolos    Motor de cálculo da avaliação física (etapa 1)
+supabase/migrations    Migrações SQL (tabelas, funções, políticas de acesso)
+supabase/seed.sql      Dados FICTÍCIOS de exemplo (planos, lojas, minutas legais)
+supabase/tests         Testes do banco: migrações, RLS e regras de negócio
+docs/pendencias.md     Decisões e revisões que dependem da SHAPE ou do jurídico
+```
+
+## Rodando localmente
+
+Pré-requisitos: Node 22, pnpm 10, Docker (para o Supabase CLI).
+
+```bash
+pnpm install
+npx supabase start              # sobe Postgres, Auth e API locais e aplica migrações + seed
+cp .env.example apps/web/.env.local
+# preencha NEXT_PUBLIC_SUPABASE_ANON_KEY com o valor mostrado por `npx supabase status`
+pnpm dev                        # http://localhost:3000
+```
+
+### Primeiro administrador
+
+Crie uma conta pelo app e depois, no SQL editor do Supabase (Studio local em
+http://localhost:54323), rode:
+
+```sql
+update core.usuario set papel = 'admin' where email = 'seu-email@exemplo.com';
+```
+
+Os demais papéis são definidos pelo próprio admin no painel.
+
+### Projeto Supabase na nuvem
+
+1. Crie um projeto na região São Paulo.
+2. `npx supabase link --project-ref <ref>` e `npx supabase db push`.
+3. Em Settings > API, adicione `core` em "Exposed schemas".
+4. Em Authentication > URL Configuration, cadastre a URL do app e `<url>/auth/callback`.
+5. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+
+## Testes
+
+```bash
+pnpm db:test      # precisa de um Postgres 15+ acessível em TEST_DATABASE_ADMIN_URL
+pnpm test         # testes unitários
+pnpm typecheck
+```
+
+Os testes do banco criam e apagam o banco `shape_test` e simulam o schema `auth` do
+Supabase (`supabase/tests/auth_stub.sql`), então rodam em qualquer Postgres, inclusive no CI.
+
+## Variáveis de ambiente
+
+| Variável | Onde | Uso |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | app | URL da API do Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | app | Chave pública (anon); o acesso é limitado pelas políticas RLS |
+| `TEST_DATABASE_ADMIN_URL` | testes | Postgres onde os testes podem criar o banco `shape_test` |
+
+A chave `service_role` nunca vai para o app do navegador.
+
+## Regras que o banco garante
+
+- Menores de 18 anos não conseguem se cadastrar.
+- Sem aceite dos termos, da política e do consentimento de saúde vigentes, o cadastro falha.
+- Consentimentos são imutáveis; revogar marca a data e mantém o registro.
+- Só o admin ativa assinaturas manualmente, define papéis e confere CREF; tudo vai para o log de auditoria.
+- Uma assinatura ativa por pessoa; um profissional responsável ativo por aluno.
+- Profissional só é vinculado com CREF ativo e dentro do limite de alunos.
+- Cada pessoa só vê os próprios dados; o profissional vê só os alunos vinculados.

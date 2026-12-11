@@ -1,0 +1,16 @@
+{
+  "name": "@shape/db-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "pg": "^8.13.1",
+    "vitest": "^3.2.4",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

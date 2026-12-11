@@ -1,0 +1,10 @@
+{
+  "name": "SHAPE PRO",
+  "short_name": "SHAPE PRO",
+  "lang": "pt-BR",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#0e0f11",
+  "theme_color": "#0e0f11",
+  "icons": []
+}
