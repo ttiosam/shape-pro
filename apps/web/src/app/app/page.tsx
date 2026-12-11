@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { planoAtivo, usuarioAtual } from "@/lib/dados";
+import { ehResponsavelTecnico, planoAtivo, usuarioAtual } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export default async function MinhaArea({
   const { erro } = await searchParams;
   const usuario = await usuarioAtual();
   const plano = await planoAtivo();
+  const rt = await ehResponsavelTecnico();
   const fim = plano?.fim ? new Date(plano.fim).toLocaleDateString("pt-BR") : null;
 
   return (
@@ -51,6 +52,11 @@ export default async function MinhaArea({
         {usuario.papel === "cliente" && (
           <Link className="botao secundario" href="/app/profissional">
             Sou profissional de Educação Física
+          </Link>
+        )}
+        {(usuario.papel === "admin" || rt) && (
+          <Link className="botao secundario" href="/tecnico/protocolos">
+            Protocolos e tabelas
           </Link>
         )}
         {usuario.papel === "admin" && (

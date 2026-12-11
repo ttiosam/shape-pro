@@ -28,6 +28,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Seed de protocolos em dia com o catálogo
+        run: pnpm --filter @shape/protocolos gerar-seed && git diff --exit-code supabase/seed_protocolos.sql
       - name: Testes do banco (migrações, RLS, regras)
         run: pnpm db:test
       - name: Tipos

@@ -98,3 +98,13 @@ export async function salvarPlano(form: FormData) {
   revalidatePath("/");
   voltarCom("/admin/planos", error?.message);
 }
+
+export async function definirResponsavelTecnico(form: FormData) {
+  await exigirPapel("admin");
+  const { error } = await (await core()).rpc("definir_responsavel_tecnico", {
+    p_profissional: String(form.get("profissional")),
+    p_valor: form.get("valor") === "true",
+  });
+  revalidatePath("/admin/profissionais");
+  voltarCom("/admin/profissionais", error?.message);
+}

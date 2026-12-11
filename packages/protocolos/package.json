@@ -6,9 +6,12 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run",
+    "gerar-seed": "tsx scripts/gerar-seed.ts"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.4"
   }

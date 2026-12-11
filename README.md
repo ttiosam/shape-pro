@@ -4,12 +4,14 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapa 0 (fundação)
+## Estado atual: etapas 0 e 1 concluídas
+
+### Etapa 0: fundação
 
 - Monorepo pnpm com o app web (Next.js, PWA) e o pacote do motor de protocolos (etapa 1).
 - Banco Supabase com os schemas `core` (usuários, profissionais, lojas, planos, assinaturas,
   documentos legais, consentimentos, auditoria) e `saude` (log de acesso; tabelas a partir da etapa 2).
-- Row Level Security em todas as tabelas, testada com 28 testes automatizados.
+- Row Level Security em todas as tabelas, com testes automatizados de permissão.
 - Cadastro com bloqueio de menores de 18 anos (no banco e na tela), aceite dos termos e
   consentimento destacado de dados de saúde, registrados com versão, data e hora.
 - Login por e-mail e senha ou por código SMS.
@@ -17,6 +19,35 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 - Solicitação de cadastro de profissional com CREF (nasce pendente).
 - Painel do admin: ativação manual de planos, cancelamento, papéis, conferência de CREF,
   limite de alunos, vínculo aluno–profissional e edição de preços.
+
+### Etapa 1: motor de protocolos
+
+- Pacote `@shape/protocolos` com uma linguagem de fórmulas própria (sem `eval`): as equações
+  ficam gravadas no banco como texto e o mesmo código calcula no navegador (offline) e no servidor.
+- Fórmulas do Anexo A.5: IMC, RCQ, RCE, Jackson & Pollock 3 e 7 dobras, Siri, Brozek, massa
+  gorda e magra, peso para meta, Cooper, Rockport, Brzycki, Epley, Tanaka, Karvonen (zonas),
+  Sayers e calculadora de pace.
+- Biblioteca do A.10: J&P 3 e 7, Faulkner, Durnin & Womersley, Yuhasz, Petroski, Guedes,
+  Penroe-Nelson-Fisher (equação a cadastrar) e Weltman. Vários protocolos na mesma avaliação,
+  com medidas comuns digitadas uma vez e resultados lado a lado; aviso quando o aluno está fora
+  da população do protocolo.
+- 32 testes dos blocos 2 a 9 e do Senior Fitness Test, com faixa válida, tentativas, regra do
+  resultado (melhor, média, mediana) e fórmulas derivadas; as 5 baterias do A.6.
+- Dobras: mediana de 3 medidas e aviso acima de 2 mm. Valores fora da faixa fisiológica pedem confirmação.
+- Travas de segurança (A.4): PAR-Q+ positivo, dor no peito ou pressão na faixa de hipertensão
+  bloqueiam testes máximos até o registro de liberação médica. 1RM exige experiência de treino.
+- Aviso de ordem da sessão quando o profissional volta para medidas de repouso após testes de esforço.
+- Classificação só com tabela normativa aprovada e com a fonte citada.
+- Banco: catálogo em `saude.*`, versionado. Só o responsável técnico aprova e ativa; mudar uma
+  equação cria nova versão e exige nova aprovação. Tudo nasce inativo.
+- Tela `/tecnico/protocolos` para admin e responsável técnico: aprovar, desativar, editar equações
+  e importar tabelas normativas.
+
+O seed `supabase/seed_protocolos.sql` é gerado a partir do catálogo em TypeScript:
+
+```bash
+pnpm --filter @shape/protocolos gerar-seed
+```
 
 ## Estrutura
 
@@ -41,7 +72,7 @@ cp .env.example apps/web/.env.local
 pnpm dev                        # http://localhost:3000
 ```
 
-### Primeiro administrador
+### Primeiro administrador e responsável técnico
 
 Crie uma conta pelo app e depois, no SQL editor do Supabase (Studio local em
 http://localhost:54323), rode:
@@ -50,7 +81,8 @@ http://localhost:54323), rode:
 update core.usuario set papel = 'admin' where email = 'seu-email@exemplo.com';
 ```
 
-Os demais papéis são definidos pelo próprio admin no painel.
+Os demais papéis são definidos pelo próprio admin no painel. O responsável técnico é um
+profissional com CREF ativo marcado como RT em Admin > Profissionais.
 
 ### Projeto Supabase na nuvem
 
@@ -63,8 +95,8 @@ Os demais papéis são definidos pelo próprio admin no painel.
 ## Testes
 
 ```bash
-pnpm db:test      # precisa de um Postgres 15+ acessível em TEST_DATABASE_ADMIN_URL
-pnpm test         # testes unitários
+pnpm db:test      # 42 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
+pnpm test         # 66 testes unitários (fórmulas, travas, regras)
 pnpm typecheck
 ```
 

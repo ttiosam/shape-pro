@@ -30,7 +30,9 @@ export default async function setup() {
       throw new Error(`Falha ao aplicar ${arquivo}: ${(e as Error).message}`);
     }
   }
-  await db.query(readFileSync(join(raizSupabase, "seed.sql"), "utf8"));
+  for (const seed of ["seed.sql", "seed_protocolos.sql"]) {
+    await db.query(readFileSync(join(raizSupabase, seed), "utf8"));
+  }
   await db.end();
   process.env.TEST_DATABASE_URL = url.toString();
 }

@@ -3,6 +3,14 @@
 Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lançamento.
 
 - [ ] Nomear o responsável técnico (profissional com CREF) que confere fórmulas e aprova protocolos e tabelas.
+- [ ] Responsável técnico: conferir cada fórmula com os exemplos resolvidos das publicações
+      originais. Os testes atuais usam valores calculados de forma independente a partir das equações.
+- [ ] Cadastrar a equação de Penroe, Nelson & Fisher (1985), que não veio no documento.
+- [ ] Petroski (1995), mulheres: confirmar na tese quais dobras compõem a soma.
+- [ ] Conferir coeficientes de Faulkner, Durnin & Womersley, Yuhasz, Guedes e Weltman com as publicações.
+- [ ] Constantes de Lohman (1986) por idade e sexo: fornecer a tabela para cadastro.
+- [ ] Mobilidade de ombro: definir o método e a unidade (hoje: distância entre punhos, em cm).
+- [ ] Pressão arterial: conferir os estágios 2 e 3 no texto da Diretriz Brasileira 2025.
 - [ ] Reunir as tabelas normativas (ACSM, Pollock & Wilmore, CELAFISCS etc.) com a fonte de cada uma.
 - [ ] Confirmar o uso da versão brasileira validada do PAR-Q+ e sua licença.
 - [ ] Revisão jurídica dos textos em `core.documento_legal` (hoje são minutas `0.1-minuta`): termos de uso,

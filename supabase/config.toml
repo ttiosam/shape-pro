@@ -4,9 +4,9 @@ project_id = "shape-pro"
 [api]
 enabled = true
 port = 54321
-# O schema `saude` NÃO é exposto direto pela API: acesso só por funções com
-# log de auditoria (a partir da etapa 2).
-schemas = ["public", "graphql_public", "core"]
+# `saude` é exposto para o catálogo de protocolos; tabelas com dados pessoais
+# de saúde (etapa 2 em diante) só são lidas por funções com log de auditoria.
+schemas = ["public", "graphql_public", "core", "saude"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -16,7 +16,7 @@ major_version = 17
 
 [db.seed]
 enabled = true
-sql_paths = ["./seed.sql"]
+sql_paths = ["./seed.sql", "./seed_protocolos.sql"]
 
 [auth]
 enabled = true

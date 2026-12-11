@@ -1,6 +1,14 @@
 /**
- * Motor de protocolos de avaliação física (etapa 1).
- * Fórmulas, protocolos e baterias do Anexo A entram aqui, com testes a partir
- * dos exemplos resolvidos das publicações originais.
+ * Motor de protocolos de avaliação física do SHAPE PRO.
+ * Roda igual no navegador (offline) e no servidor.
  */
-export const VERSAO_MOTOR = "0.0.0";
+export const VERSAO_MOTOR = "1.0.0";
+
+export * from "./expressao";
+export * from "./formulas";
+export * from "./medidas";
+export * from "./composicao";
+export * from "./seguranca";
+export * from "./catalogo";
+export * from "./sessao";
+export * from "./classificacao";

@@ -91,3 +91,20 @@ export async function planoAtivo(): Promise<PlanoAtivo | null> {
   const { data } = await (await core()).rpc("plano_ativo");
   return ((data as PlanoAtivo[] | null) ?? [])[0] ?? null;
 }
+
+export async function saude() {
+  return (await supabaseServidor()).schema("saude");
+}
+
+export async function ehResponsavelTecnico(): Promise<boolean> {
+  const { data } = await (await core()).rpc("eh_responsavel_tecnico");
+  return data === true;
+}
+
+/** Admin ou responsável técnico (gestão do catálogo de protocolos). */
+export async function exigirGestorCatalogo(): Promise<{ usuario: Usuario; rt: boolean }> {
+  const usuario = await usuarioAtual();
+  const rt = await ehResponsavelTecnico();
+  if (usuario.papel !== "admin" && !rt) redirect("/app?erro=sem-permissao");
+  return { usuario, rt };
+}
