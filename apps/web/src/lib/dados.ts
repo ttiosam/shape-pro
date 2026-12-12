@@ -126,3 +126,7 @@ export function urlMidia(path: string | null | undefined): string | null {
 export async function engajamento() {
   return (await supabaseServidor()).schema("engajamento");
 }
+
+export async function loja() {
+  return (await supabaseServidor()).schema("loja");
+}

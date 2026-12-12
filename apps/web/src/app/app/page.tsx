@@ -65,6 +65,21 @@ export default async function MinhaArea({
             Mensagens
           </Link>
         )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/conquistas">
+            Conquistas
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/loja">
+            Loja e cartão de membro
+          </Link>
+        )}
+        {usuario.papel === "atendente" && (
+          <Link className="botao" href="/atendente">
+            Caixa: cupons e cartão de membro
+          </Link>
+        )}
         {usuario.papel === "nutricionista" && (
           <Link className="botao" href="/nutri">
             Meus pacientes

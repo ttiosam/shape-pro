@@ -122,3 +122,58 @@ th { color: var(--cor-texto-suave); font-weight: 600; }
 .chat .msg.minha { align-self: flex-end; border-color: var(--cor-serie-1); }
 .chat .msg time { display: block; font-size: 0.75rem; color: var(--cor-texto-suave); }
 .notificacao.nao-lida { border-left: 3px solid var(--cor-destaque); padding-left: 8px; }
+
+/* Gamificação e loja */
+.numero-destaque {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--cor-serie-1, currentColor);
+}
+.codigo-qr {
+  margin: 0.75rem 0;
+  text-align: center;
+}
+.codigo-qr > div {
+  display: inline-block;
+  width: 200px;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 8px;
+}
+.codigo-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.codigo-qr code {
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+}
+
+/* Painéis */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.indicador,
+.indicador a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+}
+.indicador strong {
+  font-size: 1.5rem;
+}
+.indicador strong.atencao {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}

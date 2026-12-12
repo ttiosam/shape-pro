@@ -30,6 +30,30 @@ interface Feedback {
   com_dor: boolean;
   nao_fez: number;
 }
+interface PainelProfissional {
+  alunos: number;
+  avaliacoes_mes: number;
+  rascunhos: number;
+  anamneses_para_revisar: number;
+  reavaliacoes_atrasadas: number;
+  reavaliacoes_30d: number;
+  programas_rascunho: number;
+  alunos_sem_programa: number;
+  treinos_alunos_7d: number;
+}
+
+const INDICADORES: { chave: keyof PainelProfissional; rotulo: string; atencao?: boolean; link?: string }[] = [
+  { chave: "alunos", rotulo: "Alunos" },
+  { chave: "avaliacoes_mes", rotulo: "Avaliações assinadas no mês" },
+  { chave: "treinos_alunos_7d", rotulo: "Treinos dos alunos em 7 dias" },
+  { chave: "reavaliacoes_atrasadas", rotulo: "Reavaliações atrasadas", atencao: true, link: "/pro/agenda" },
+  { chave: "reavaliacoes_30d", rotulo: "Reavaliações nos próximos 30 dias", link: "/pro/agenda" },
+  { chave: "rascunhos", rotulo: "Avaliações em rascunho", atencao: true },
+  { chave: "anamneses_para_revisar", rotulo: "Anamneses para revisar", atencao: true },
+  { chave: "alunos_sem_programa", rotulo: "Alunos sem treino publicado", atencao: true },
+  { chave: "programas_rascunho", rotulo: "Treinos em rascunho" },
+];
+
 interface Evento {
   id: string | null;
   tipo: string;
@@ -45,12 +69,14 @@ export default async function MeusAlunos({ searchParams }: { searchParams: Promi
   const filtro = (ORDEM_STATUS as string[]).includes(status ?? "") ? (status as StatusRetencao) : null;
   const db = await saude();
   const eng = await engajamento();
-  const [alunosR, retencaoR, feedbacksR, agendaR] = await Promise.all([
+  const [alunosR, retencaoR, feedbacksR, agendaR, painelR] = await Promise.all([
     db.rpc("meus_alunos"),
     eng.rpc("painel_retencao"),
     db.rpc("feedbacks_nao_lidos"),
     eng.rpc("agenda", { p_de: new Date().toISOString(), p_ate: new Date(Date.now() + 86_400_000).toISOString() }),
+    db.rpc("painel_profissional"),
   ]);
+  const painel = painelR.data as PainelProfissional | null;
   const alunos = (alunosR.data ?? []) as Aluno[];
   const retencao = new Map(((retencaoR.data ?? []) as Retencao[]).map((r) => [r.aluno_id, r]));
   const contagem = Object.fromEntries(ORDEM_STATUS.map((s) => [s, [...retencao.values()].filter((r) => r.status === s).length]));
@@ -72,6 +98,24 @@ export default async function MeusAlunos({ searchParams }: { searchParams: Promi
         </div>
       </div>
       {alunosR.error && <p className="erro">{alunosR.error.message}</p>}
+      {painel && (
+        <div className="indicadores" style={{ marginBottom: 16 }}>
+          {INDICADORES.map((i) => {
+            const valor = painel[i.chave];
+            const conteudo = (
+              <>
+                <span className="suave">{i.rotulo}</span>
+                <strong className={i.atencao && valor > 0 ? "atencao" : undefined}>{valor}</strong>
+              </>
+            );
+            return (
+              <div key={i.chave} className="cartao indicador">
+                {i.link && valor > 0 ? <Link href={i.link}>{conteudo}</Link> : conteudo}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="graficos" style={{ marginBottom: 16 }}>
         <section className="cartao">
