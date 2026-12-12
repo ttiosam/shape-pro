@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { core, documentosVigentes, usuarioAtual } from "@/lib/dados";
 
@@ -79,6 +80,11 @@ export default async function Privacidade() {
           nem prescrever treinos para você.
         </p>
       )}
+
+      <h2>Nutricionista parceiro</h2>
+      <p>
+        <Link href="/app/privacidade/nutricionista">Ver e controlar quem tem acesso aos seus dados</Link>
+      </p>
 
       <h2>Histórico de aceites</h2>
       <table>

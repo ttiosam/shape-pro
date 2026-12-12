@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 5 concluídas
+## Estado atual: etapas 0 a 6 concluídas
 
 ### Etapa 0: fundação
 
@@ -88,6 +88,29 @@ pnpm --filter @shape/protocolos gerar-seed
 - Modelos de treino (sem cargas, que são individuais) e cópia de programa para outro aluno.
 - Aluno (`/app/treino`): programa com CREF, treino sugerido para o dia, plano aeróbico e histórico. A execução (`/app/treino/[id]`) registra repetições e carga por série, sugere a última carga usada, troca para o alternativo, conta o descanso com som e vibração e funciona sem internet (fila no aparelho, enviada quando a conexão volta).
 
+### Etapa 6: acompanhamento
+
+- Feedback ao fim do treino (esforço pela escala de Borg, dor com local e intensidade, exercícios não feitos, comentário), também sem internet. O profissional recebe aviso e lê o relatório do treino com séries, cargas, trocas e feedback.
+- Painel de retenção na lista de alunos: Engajado, Oscilando, Em risco, Abandono e Recuperado, com o motivo e filtro por status. Os critérios ficam em `/admin/acompanhamento`. O profissional é avisado quando um aluno entra em risco. O aluno não vê o próprio status.
+- Agenda de avaliações, reavaliações e atendimentos (`/pro/agenda` e `/app/agenda`), com as reavaliações previstas aparecendo para marcar horário e lembrete 24 horas antes.
+- Notificações no app (`/app/notificacoes`) e por push no navegador. O texto nunca leva dado de saúde.
+- Chat entre aluno e profissional, liberado pelo plano (`inclui_chat`, hoje só o Performance). O admin não lê as conversas.
+- Nutricionista parceiro (papel `nutricionista`): o aluno concede ou aceita a sugestão do profissional, pode revogar a qualquer momento, e o nutricionista só lê avaliações assinadas, evolução e treinos publicados (`/nutri`). Todo acesso vai para o log.
+- Teleconsulta (planos com `inclui_teleconsulta`): o aluno abre o link de agendamento da clínica parceira e registra data e link da sala na agenda. Nada de prontuário no app, e o profissional de Educação Física não vê consultas médicas.
+
+#### Tarefas agendadas
+
+No Supabase, a migração agenda pelo `pg_cron` os lembretes (a cada 10 minutos) e o recálculo da retenção (de hora em hora). O envio do push é uma rota do app; agende uma chamada a cada 5 minutos, por exemplo pelo Supabase Cron com `pg_net`:
+
+```sql
+select cron.schedule('shape-push', '*/5 * * * *', $$
+  select net.http_post(
+    url := 'https://SEU-DOMINIO/api/notificacoes/despachar',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || 'VALOR_DO_CRON_SECRET')
+  )
+$$);
+```
+
 ## Estrutura
 
 ```
@@ -135,8 +158,8 @@ profissional com CREF ativo marcado como RT em Admin > Profissionais.
 ## Testes
 
 ```bash
-pnpm db:test      # 42 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
-pnpm test         # 66 testes unitários (fórmulas, travas, regras)
+pnpm db:test      # 93 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
+pnpm test         # 112 testes unitários (fórmulas, travas, regras, telas)
 pnpm typecheck
 ```
 
@@ -150,8 +173,13 @@ Supabase (`supabase/tests/auth_stub.sql`), então rodam em qualquer Postgres, in
 | `NEXT_PUBLIC_SUPABASE_URL` | app | URL da API do Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | app | Chave pública (anon); o acesso é limitado pelas políticas RLS |
 | `TEST_DATABASE_ADMIN_URL` | testes | Postgres onde os testes podem criar o banco `shape_test` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | app | Chave pública do push (gere com `npx web-push generate-vapid-keys`) |
+| `VAPID_PRIVATE_KEY` | servidor | Chave privada do push |
+| `VAPID_SUBJECT` | servidor | Contato do remetente do push (`mailto:...` da SHAPE) |
+| `SUPABASE_SERVICE_ROLE_KEY` | servidor | Só para a rota que despacha push (`/api/notificacoes/despachar`) |
+| `CRON_SECRET` | servidor | Senha que a tarefa agendada envia para despachar o push |
 
-A chave `service_role` nunca vai para o app do navegador.
+A chave `service_role` nunca vai para o app do navegador: só a rota de despacho de push, no servidor, a usa.
 
 ## Regras que o banco garante
 

@@ -14,8 +14,9 @@ export default async function ResultadoAvaliacao({ params }: { params: Promise<{
   if (!dados) redirect("/app/avaliacoes");
   const { avaliacao, resumo } = dados;
   const assinada = avaliacao.status === "assinada";
-  const links = assinada ? (await (await saude()).rpc("listar_compartilhamentos", { p_avaliacao: id })).data : [];
   const ehAluno = avaliacao.aluno_id === usuario.id;
+  const ehNutri = usuario.papel === "nutricionista";
+  const links = assinada && !ehNutri ? (await (await saude()).rpc("listar_compartilhamentos", { p_avaliacao: id })).data : [];
 
   return (
     <main>
@@ -29,6 +30,10 @@ export default async function ResultadoAvaliacao({ params }: { params: Promise<{
               Minha evolução
             </Link>
           </>
+        ) : ehNutri ? (
+          <Link className="botao secundario" href={`/nutri/pacientes/${avaliacao.aluno_id}`}>
+            Voltar ao paciente
+          </Link>
         ) : (
           <>
             <Link className="botao secundario" href={`/pro/avaliacoes/${id}`}>
@@ -39,7 +44,7 @@ export default async function ResultadoAvaliacao({ params }: { params: Promise<{
             </Link>
           </>
         )}
-        {assinada && (
+        {assinada && !ehNutri && (
           <a className="botao" href={`/app/avaliacoes/${id}/pdf`}>
             Baixar PDF
           </a>
@@ -51,7 +56,7 @@ export default async function ResultadoAvaliacao({ params }: { params: Promise<{
         </p>
       )}
       <ResumoAvaliacao resumo={resumo} />
-      {assinada && <Compartilhar avaliacaoId={id} links={(links ?? []) as LinkCompartilhado[]} />}
+      {assinada && !ehNutri && <Compartilhar avaliacaoId={id} links={(links ?? []) as LinkCompartilhado[]} />}
     </main>
   );
 }

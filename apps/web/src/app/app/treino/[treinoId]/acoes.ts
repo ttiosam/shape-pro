@@ -45,3 +45,22 @@ export async function concluirExecucao(execucao: string, concluidaEm: string): P
   if (!error) revalidatePath("/app/treino");
   return resposta(error);
 }
+
+export async function registrarFeedback(
+  execucao: string,
+  borg: number,
+  dorLocal: string | null,
+  dorIntensidade: number | null,
+  naoFez: string[],
+  comentario: string | null,
+): Promise<R> {
+  const { error } = await (await saude()).rpc("registrar_feedback", {
+    p_execucao: execucao,
+    p_borg: borg,
+    p_dor_local: dorLocal,
+    p_dor_intensidade: dorIntensidade,
+    p_nao_fez: naoFez,
+    p_comentario: comentario,
+  });
+  return resposta(error);
+}

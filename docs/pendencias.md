@@ -37,3 +37,9 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Gravar a mídia própria da SHAPE (imagem ou vídeo) para os 41 exercícios genéricos da biblioteca; hoje estão sem mídia.
 - [ ] Revisão do RT nos nomes, descrições e instruções dos métodos de série e dos exercícios de exemplo.
 - [ ] Pontos por treino concluído e sequência semanal entram na etapa 8 (gamificação), ligados a `saude.execucao_treino`, sem pontos por carga ou resultado corporal.
+- [ ] Validar com o RT os critérios iniciais de retenção (janela de 14 dias, meta de 3 treinos por semana, risco com 10 dias parado, abandono com 21) e ajustar em `/admin/acompanhamento`.
+- [ ] Definir se o plano Evolução terá chat (hoje só o Performance tem; basta marcar `inclui_chat` no plano).
+- [ ] Gerar as chaves VAPID de produção, cadastrar o contato (`VAPID_SUBJECT`) e agendar o despacho de push.
+- [ ] Ícone do app (manifest e notificações) junto com a identidade visual.
+- [ ] Cadastrar a clínica parceira e o link de agendamento; contrato com a clínica (já listado) antes de liberar a teleconsulta.
+- [ ] Revisão jurídica do texto de concessão de acesso ao nutricionista e do aviso no chat sobre dor forte ou mal-estar.

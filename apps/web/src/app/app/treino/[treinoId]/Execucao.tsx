@@ -14,13 +14,15 @@ import {
 } from "@/lib/treino";
 import type { TreinoDoPrograma } from "../dados";
 import { Midia } from "../Midia";
-import { concluirExecucao, desfazerSerie, iniciarExecucao, registrarSerie } from "./acoes";
+import { concluirExecucao, desfazerSerie, iniciarExecucao, registrarFeedback, registrarSerie } from "./acoes";
+import { Feedback } from "./Feedback";
 
 const EXECUTORES: Record<string, Executor> = {
   iniciar: iniciarExecucao as Executor,
   serie: registrarSerie as Executor,
   desfazer: desfazerSerie as Executor,
   concluir: concluirExecucao as Executor,
+  feedback: registrarFeedback as Executor,
 };
 
 /** Execução em andamento guardada no aparelho para retomar se a página fechar. */
@@ -105,7 +107,7 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [naFila, setNaFila] = useState(0);
   const [online, setOnline] = useState(true);
-  const [concluida, setConcluida] = useState<{ feitas: number; volume_kg: number; duracao: number } | null>(null);
+  const [concluida, setConcluida] = useState<{ id: string; feitas: number; volume_kg: number; duracao: number } | null>(null);
   const rotulos = rotulosDeGrupo(treino.exercicios);
 
   const contar = useCallback(async () => setNaFila((await fila.pendentes()).length), [fila]);
@@ -211,7 +213,7 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
     const r = await executar(estado.id, "concluir", [estado.id, fim]);
     if (r.erro) return;
     setDescanso(null);
-    setConcluida({ feitas: p.feitas, volume_kg: p.volume_kg, duracao: Math.round((Date.parse(fim) - Date.parse(estado.iniciadaEm)) / 1000) });
+    setConcluida({ id: estado.id, feitas: p.feitas, volume_kg: p.volume_kg, duracao: Math.round((Date.parse(fim) - Date.parse(estado.iniciadaEm)) / 1000) });
     guardar(null);
   };
 
@@ -225,7 +227,11 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
           {concluida.feitas} séries · {concluida.volume_kg.toLocaleString("pt-BR")} kg de volume · {formatarTempo(concluida.duracao)}
         </p>
         {naFila > 0 && <p className="aviso">Sem conexão: o registro fica neste aparelho e é enviado quando a internet voltar.</p>}
-        <Link className="botao" href="/app/treino">
+        <Feedback
+          exercicios={treino.exercicios.map((e) => ({ id: e.id, nome: e.exercicio.nome }))}
+          onEnviar={(d) => executar(concluida.id, "feedback", [concluida.id, d.borg, d.dorLocal, d.dorIntensidade, d.naoFez, d.comentario])}
+        />
+        <Link className="botao secundario" href="/app/treino">
           Voltar para o programa
         </Link>
       </section>

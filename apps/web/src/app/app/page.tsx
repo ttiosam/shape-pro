@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ehResponsavelTecnico, planoAtivo, usuarioAtual } from "@/lib/dados";
+import { ehResponsavelTecnico, engajamento, planoAtivo, usuarioAtual } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,10 @@ export default async function MinhaArea({
   const usuario = await usuarioAtual();
   const plano = await planoAtivo();
   const rt = await ehResponsavelTecnico();
+  const { count: naoLidas } = await (await engajamento())
+    .from("notificacao")
+    .select("id", { count: "exact", head: true })
+    .is("lida_em", null);
   const fim = plano?.fim ? new Date(plano.fim).toLocaleDateString("pt-BR") : null;
 
   return (
@@ -51,6 +55,24 @@ export default async function MinhaArea({
             Meu treino
           </Link>
         )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/agenda">
+            Agenda
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/chat">
+            Mensagens
+          </Link>
+        )}
+        {usuario.papel === "nutricionista" && (
+          <Link className="botao" href="/nutri">
+            Meus pacientes
+          </Link>
+        )}
+        <Link className="botao secundario" href="/app/notificacoes">
+          Notificações{naoLidas ? ` (${naoLidas})` : ""}
+        </Link>
         {usuario.papel === "cliente" && (
           <Link className="botao" href="/app/anamneses">
             Minhas anamneses
