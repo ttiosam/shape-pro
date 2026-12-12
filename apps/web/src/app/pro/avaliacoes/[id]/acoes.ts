@@ -216,3 +216,41 @@ export async function removerFoto(avaliacaoId: string, fotoId: string): Promise<
   revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
   return e2 ? { erro: `Registro removido, mas o arquivo não foi apagado: ${e2.message}` } : {};
 }
+
+export async function usarModelo(avaliacaoId: string, modeloId: string | null): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("usar_modelo_personalizado", { p_avaliacao: avaliacaoId, p_modelo: modeloId });
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return error ? { erro: error.message } : {};
+}
+
+export async function salvarPersonalizado(avaliacaoId: string, respostas: Resposta[]): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("salvar_personalizado", { p_avaliacao: avaliacaoId, p_respostas: respostas });
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return error ? { erro: error.message } : {};
+}
+
+export async function definirReavaliacao(avaliacaoId: string, dias: number): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("definir_reavaliacao", { p_avaliacao: avaliacaoId, p_dias: dias });
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return error ? { erro: error.message } : {};
+}
+
+export async function registrarAnexo(avaliacaoId: string, tipo: string, nome: string, path: string): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("registrar_anexo", { p_avaliacao: avaliacaoId, p_tipo: tipo, p_nome: nome, p_path: path });
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return error ? { erro: error.message } : {};
+}
+
+export async function removerAnexo(avaliacaoId: string, anexoId: string): Promise<Retorno> {
+  const { data, error } = await (await saude()).rpc("remover_anexo", { p_anexo: anexoId });
+  if (error) return { erro: error.message };
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  if (!data) return {};
+  const { error: e2 } = await (await supabaseServidor()).storage.from("saude").remove([data as string]);
+  return e2 ? { erro: `Registro removido, mas o arquivo não foi apagado: ${e2.message}` } : {};
+}
+
+export async function urlAnexo(path: string): Promise<{ url?: string; erro?: string }> {
+  const { data, error } = await (await supabaseServidor()).storage.from("saude").createSignedUrl(path, 300);
+  return error ? { erro: error.message } : { url: data.signedUrl };
+}

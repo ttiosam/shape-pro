@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const AREAS_PROTEGIDAS = ["/app", "/admin", "/pro", "/tecnico"];
+const AREAS_PROTEGIDAS = ["/app", "/admin", "/pro", "/tecnico", "/nutri", "/atendente"];
 
 export async function middleware(request: NextRequest) {
   let resposta = NextResponse.next({ request });
