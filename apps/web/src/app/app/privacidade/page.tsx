@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
-import { core, documentosVigentes, usuarioAtual } from "@/lib/dados";
+import { redirect } from "next/navigation";
+import { core, documentosVigentes, saude, usuarioAtual } from "@/lib/dados";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,32 @@ async function aceitar(form: FormData) {
   revalidatePath("/app/privacidade");
 }
 
+async function pedirExclusao(form: FormData) {
+  "use server";
+  if (form.get("entendo") !== "on") redirect("/app/privacidade?erro=Marque que você entendeu o que será apagado.");
+  const { error } = await (await core()).rpc("solicitar_exclusao", { p_motivo: String(form.get("motivo") ?? "") });
+  if (error) redirect(`/app/privacidade?erro=${encodeURIComponent(error.message)}`);
+  revalidatePath("/app/privacidade");
+  redirect("/app/privacidade?ok=Pedido registrado. A resposta sai em até 15 dias.");
+}
+
+async function cancelarPedido() {
+  "use server";
+  await (await core()).rpc("cancelar_pedido_exclusao");
+  revalidatePath("/app/privacidade");
+  redirect("/app/privacidade?ok=Pedido de exclusão cancelado.");
+}
+
+interface Acesso {
+  quem: string;
+  papel: string | null;
+  recurso: string;
+  acao: string;
+  em: string;
+}
+
+const ACOES_ACESSO: Record<string, string> = { ler: "consultou", criar: "registrou", alterar: "alterou", exportar: "exportou", excluir: "excluiu" };
+
 interface Registro {
   tipo: string;
   versao: string;
@@ -27,8 +54,15 @@ interface Registro {
   revogado_em: string | null;
 }
 
-export default async function Privacidade() {
+export default async function Privacidade({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
+  const { erro, ok } = await searchParams;
   await usuarioAtual();
+  const [{ data: pedidos }, { data: acessosR }] = await Promise.all([
+    (await core()).from("pedido_exclusao").select("status, solicitado_em, prazo, resposta").order("solicitado_em", { ascending: false }).limit(1),
+    (await saude()).rpc("acessos_aos_meus_dados", { p_limite: 50 }),
+  ]);
+  const pedido = ((pedidos ?? []) as { status: string; solicitado_em: string; prazo: string; resposta: string | null }[])[0];
+  const acessos = (acessosR ?? []) as Acesso[];
   const { data } = await (await core())
     .from("consentimento")
     .select("tipo, versao, registrado_em, revogado_em")
@@ -40,6 +74,8 @@ export default async function Privacidade() {
   return (
     <main>
       <h1>Privacidade e consentimentos</h1>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      {ok && <p className="aviso">{ok}</p>}
       <p className="suave">
         Seus dados de saúde ficam separados dos dados da loja e nunca são usados para ofertas.
       </p>
@@ -107,9 +143,69 @@ export default async function Privacidade() {
           ))}
         </tbody>
       </table>
-      <p className="suave">
-        Exportar ou excluir seus dados: disponível na etapa 9. Até lá, peça pela loja.
+
+      <h2>Quem acessou seus dados de saúde</h2>
+      {acessos.length === 0 ? (
+        <p className="suave">Ninguém além de você.</p>
+      ) : (
+        <table>
+          <tbody>
+            {acessos.map((a, i) => (
+              <tr key={i}>
+                <td>{new Date(a.em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</td>
+                <td>
+                  {a.quem}
+                  {a.papel && <span className="suave"> ({a.papel})</span>}
+                </td>
+                <td>
+                  {ACOES_ACESSO[a.acao] ?? a.acao} {a.recurso}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>Seus dados</h2>
+      <p>
+        <a className="botao secundario" href="/app/privacidade/exportar" download>
+          Baixar uma cópia dos meus dados
+        </a>
       </p>
+      <p className="suave">
+        Arquivo JSON com cadastro, consentimentos, plano e pagamentos, avaliações, treinos, mensagens e extrato de coins. Fotos e anexos
+        aparecem pelo nome do arquivo.
+      </p>
+
+      <h2>Excluir meus dados</h2>
+      {pedido?.status === "pendente" ? (
+        <div className="cartao">
+          <p>
+            Pedido feito em {new Date(pedido.solicitado_em).toLocaleDateString("pt-BR")}. Resposta até{" "}
+            {new Date(`${pedido.prazo}T12:00:00`).toLocaleDateString("pt-BR")}.
+          </p>
+          <form action={cancelarPedido}>
+            <button className="secundario">Cancelar pedido</button>
+          </form>
+        </div>
+      ) : (
+        <form action={pedirExclusao} className="cartao formulario" style={{ maxWidth: 560 }}>
+          {pedido?.status === "recusado" && <p className="aviso">Seu último pedido foi recusado: {pedido.resposta}</p>}
+          <p>
+            Apagamos avaliações, fotos, anexos, treinos, mensagens, agenda, Shape Coins e cupons, e removemos nome e contatos do cadastro.
+            Seu acesso ao app é encerrado e o plano é cancelado (reembolso, quando couber, é tratado pela loja). Registros de pagamento ficam guardados sem seu nome
+            pelo prazo que a lei fiscal exige.
+          </p>
+          <label>
+            Motivo (opcional)
+            <textarea name="motivo" rows={2} maxLength={500} />
+          </label>
+          <label className="check">
+            <input type="checkbox" name="entendo" required /> Entendi que a exclusão não pode ser desfeita.
+          </label>
+          <button className="secundario">Pedir exclusão</button>
+        </form>
+      )}
     </main>
   );
 }

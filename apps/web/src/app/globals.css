@@ -154,3 +154,26 @@ progress {
   font-size: 1.25rem;
   letter-spacing: 0.15em;
 }
+
+/* Painéis */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.indicador,
+.indicador a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+}
+.indicador strong {
+  font-size: 1.5rem;
+}
+.indicador strong.atencao {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
