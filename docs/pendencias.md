@@ -36,4 +36,24 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Definir com o RT o intervalo padrão de reavaliação por plano (hoje 90 dias para todos).
 - [ ] Gravar a mídia própria da SHAPE (imagem ou vídeo) para os 41 exercícios genéricos da biblioteca; hoje estão sem mídia.
 - [ ] Revisão do RT nos nomes, descrições e instruções dos métodos de série e dos exercícios de exemplo.
-- [ ] Pontos por treino concluído e sequência semanal entram na etapa 8 (gamificação), ligados a `saude.execucao_treino`, sem pontos por carga ou resultado corporal.
+- [ ] Validar com o RT os critérios iniciais de retenção (janela de 14 dias, meta de 3 treinos por semana, risco com 10 dias parado, abandono com 21) e ajustar em `/admin/acompanhamento`.
+- [ ] Definir se o plano Evolução terá chat (hoje só o Performance tem; basta marcar `inclui_chat` no plano).
+- [ ] Gerar as chaves VAPID de produção, cadastrar o contato (`VAPID_SUBJECT`) e agendar o despacho de push.
+- [ ] Ícone do app (manifest e notificações) junto com a identidade visual.
+- [ ] Cadastrar a clínica parceira e o link de agendamento; contrato com a clínica (já listado) antes de liberar a teleconsulta.
+- [ ] Revisão jurídica do texto de concessão de acesso ao nutricionista e do aviso no chat sobre dor forte ou mal-estar.
+- [ ] Testar no sandbox do Asaas: pagamento da primeira fatura de assinatura com cartão e confirmação de que as próximas cobranças caem no mesmo cartão; oferta de Pix Automático (exige conta aprovada e chave Pix).
+- [ ] Regra de cancelamento do plano anual (cobrança única por ano): reembolso proporcional ou não. Revisão jurídica à luz do CDC, incluindo o direito de arrependimento de 7 dias em compra on-line.
+- [ ] Texto da nota de serviço e configuração de emissão automática de NFS-e no Asaas.
+- [ ] Definir se o crédito da avaliação avulsa vale também quando o cliente assina na loja (ativação manual); hoje só vale no checkout on-line.
+- [ ] Regulamento das Shape Coins publicado no app (o texto, já listado acima, precisa da revisão jurídica antes de abrir a loja de recompensas).
+- [ ] Definir o catálogo real de recompensas e o estoque por loja (o seed traz 3 exemplos fictícios).
+- [ ] Treinar os atendentes no caixa: consulta do código, baixa do cupom, aplicação do desconto de membro no PDV atual (a integração com o PDV fica para a fase 2).
+- [ ] Desafios: criar o primeiro calendário (sugestão: um por mês, meta de 12 treinos).
+- [ ] Testar a leitura de QR pela câmera nos aparelhos do caixa (usa `BarcodeDetector`, disponível no Chrome do Android; no iPhone o atendente digita o código).
+- [ ] Revisão jurídica do fluxo de exclusão: o que fica retido (pagamentos por 5 anos, logs) e o texto mostrado ao titular. Definir se avaliações assinadas precisam ser guardadas por algum prazo profissional antes de apagar.
+- [ ] Nomear o encarregado de dados (DPO) e publicar o contato na política de privacidade.
+- [ ] Rotina para apagar de vez, após 5 anos, os registros financeiros de titulares excluídos.
+- [ ] Confirmar no Asaas as taxas reais da conta e a alíquota de impostos para preencher o simulador de margem (os valores iniciais são estimativas).
+- [ ] Definir o horário do profissional usado no simulador e o tempo médio de acompanhamento por plano.
+- [ ] Checklist de produção: projeto Supabase em São Paulo, chaves de produção, domínio, pg_cron ativo (coins, retenção, lembretes), despacho de push agendado, backups do banco e do storage.

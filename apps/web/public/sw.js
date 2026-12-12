@@ -5,6 +5,7 @@
  *   (/app/treino...): rede primeiro, com
  *   cópia local para reabrir a sessão sem internet.
  * - Ao sair da conta, as páginas guardadas são apagadas.
+ * - Notificações push (lembretes, mensagens, avisos) e clique que abre o link.
  * Nada é guardado de outras páginas nem de chamadas ao banco.
  */
 const ESTATICOS = "shape-estaticos-v1";
@@ -69,4 +70,38 @@ self.addEventListener("fetch", (e) => {
         ),
     );
   }
+});
+
+// Notificações push: só título, texto curto e link interno.
+self.addEventListener("push", (e) => {
+  let d = { titulo: "SHAPE PRO", corpo: "", link: "/app/notificacoes" };
+  try {
+    d = { ...d, ...e.data.json() };
+  } catch {
+    // payload vazio ou inválido
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.titulo, {
+      body: d.corpo,
+      data: { link: d.link },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const link = e.notification.data && typeof e.notification.data.link === "string" && e.notification.data.link.startsWith("/")
+    ? e.notification.data.link
+    : "/app/notificacoes";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+      for (const j of janelas) {
+        if ("focus" in j) {
+          j.navigate(link);
+          return j.focus();
+        }
+      }
+      return self.clients.openWindow(link);
+    }),
+  );
 });

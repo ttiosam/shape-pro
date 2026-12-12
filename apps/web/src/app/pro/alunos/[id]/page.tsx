@@ -68,7 +68,7 @@ export default async function Aluno({
   if (!aluno) redirect("/pro");
 
   const cat = await treinoCatalogo();
-  const [avaliacoes, envios, modelos, baterias, online, proxima, programas, execucoes, modelosTreino] = await Promise.all([
+  const [avaliacoes, envios, modelos, baterias, online, proxima, programas, execucoes, modelosTreino, nutris, acessosNutri] = await Promise.all([
     aluno.consentimento_saude ? db.rpc("listar_avaliacoes", { p_aluno: id }) : Promise.resolve({ data: [] }),
     aluno.consentimento_saude ? db.rpc("listar_anamneses", { p_aluno: id }) : Promise.resolve({ data: [] }),
     db.from("anamnese_modelo").select("id, nome, tipo").eq("arquivado", false).order("nome"),
@@ -78,6 +78,8 @@ export default async function Aluno({
     aluno.consentimento_saude ? db.rpc("listar_programas", { p_aluno: id }) : Promise.resolve({ data: [] }),
     aluno.consentimento_saude ? db.rpc("historico_execucoes", { p_aluno: id, p_limite: 10 }) : Promise.resolve({ data: [] }),
     cat.from("modelo_treino").select("id, nome").order("nome"),
+    db.rpc("nutricionistas_parceiros"),
+    aluno.consentimento_saude ? db.rpc("acessos_nutricionista", { p_aluno: id }) : Promise.resolve({ data: [] }),
   ]);
   const pedidosOnline = (online.data ?? []) as { id: string; status: string; enviada_em: string; respondida_em: string | null; avaliacao_id: string | null }[];
   const ultimoEnvio = ((envios.data ?? []) as Envio[]).find((e) => e.status !== "enviada");
@@ -114,6 +116,12 @@ export default async function Aluno({
     redirect(`/pro/programas/${data}`);
   }
 
+  async function convidarNutri(form: FormData) {
+    "use server";
+    const { error } = await (await saude()).rpc("convidar_nutricionista", { p_aluno: id, p_nutricionista: String(form.get("nutri")) });
+    redirect(`/pro/alunos/${id}?${error ? `erro=${encodeURIComponent(error.message)}` : "ok=Convite enviado. O acesso só vale depois que o aluno aceitar."}`);
+  }
+
   async function pedirOnline(form: FormData) {
     "use server";
     const { error } = await (await saude()).rpc("enviar_avaliacao_online", {
@@ -141,11 +149,19 @@ export default async function Aluno({
           Próxima reavaliação: <strong>{new Date(`${proxima.data}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
         </p>
       )}
-      {aluno.consentimento_saude && (
-        <p>
-          <Link href={`/pro/alunos/${id}/evolucao`}>Ver evolução e antes e depois</Link>
-        </p>
-      )}
+      <p className="linha">
+        {aluno.consentimento_saude && (
+          <Link className="botao secundario" href={`/pro/alunos/${id}/evolucao`}>
+            Evolução e antes e depois
+          </Link>
+        )}
+        <Link className="botao secundario" href={`/pro/agenda?aluno=${id}`}>
+          Agendar
+        </Link>
+        <Link className="botao secundario" href={`/pro/chat/${id}`}>
+          Mensagens
+        </Link>
+      </p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {ok && <p className="aviso">{ok}</p>}
       {!aluno.consentimento_saude ? (
@@ -324,7 +340,9 @@ export default async function Aluno({
                   {((execucoes.data ?? []) as Execucao[]).map((x) => (
                     <tr key={x.id}>
                       <td>{new Date(x.iniciada_em).toLocaleDateString("pt-BR")}</td>
-                      <td>{x.treino_nome}</td>
+                      <td>
+                        <Link href={`/pro/execucoes/${x.id}`}>{x.treino_nome}</Link>
+                      </td>
                       <td>
                         {x.series} séries · {Number(x.volume_kg).toLocaleString("pt-BR")} kg
                         {x.duracao_s != null && ` · ${formatarTempo(x.duracao_s)}`}
@@ -335,6 +353,37 @@ export default async function Aluno({
                 </tbody>
               </table>
             </>
+          )}
+          <h2>Nutricionista parceiro</h2>
+          <p className="suave">
+            O nutricionista só lê avaliações, evolução e treinos assinados, e só depois que o aluno aceitar. O aluno pode revogar quando quiser.
+          </p>
+          {((nutris.data ?? []) as { id: string; nome: string }[]).length > 0 ? (
+            <form action={convidarNutri} className="linha">
+              <select name="nutri" aria-label="Nutricionista">
+                {((nutris.data ?? []) as { id: string; nome: string }[]).map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.nome}
+                  </option>
+                ))}
+              </select>
+              <button className="secundario">Sugerir acesso ao aluno</button>
+            </form>
+          ) : (
+            <p className="suave">Nenhum nutricionista parceiro cadastrado pela SHAPE.</p>
+          )}
+          {((acessosNutri.data ?? []) as { id: string; nutricionista_nome: string; status: string; criado_em: string }[]).length > 0 && (
+            <table>
+              <tbody>
+                {((acessosNutri.data ?? []) as { id: string; nutricionista_nome: string; status: string; criado_em: string }[]).map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.nutricionista_nome}</td>
+                    <td>{a.status}</td>
+                    <td>{new Date(a.criado_em).toLocaleDateString("pt-BR")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </>
       )}

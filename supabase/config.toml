@@ -6,7 +6,7 @@ enabled = true
 port = 54321
 # `saude` é exposto para o catálogo de protocolos; tabelas com dados pessoais
 # de saúde (etapa 2 em diante) só são lidas por funções com log de auditoria.
-schemas = ["public", "graphql_public", "core", "saude", "treino"]
+schemas = ["public", "graphql_public", "core", "saude", "treino", "engajamento", "loja"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 

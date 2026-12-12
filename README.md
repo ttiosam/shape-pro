@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 5 concluídas
+## Estado atual: MVP completo (etapas 0 a 9)
 
 ### Etapa 0: fundação
 
@@ -88,6 +88,65 @@ pnpm --filter @shape/protocolos gerar-seed
 - Modelos de treino (sem cargas, que são individuais) e cópia de programa para outro aluno.
 - Aluno (`/app/treino`): programa com CREF, treino sugerido para o dia, plano aeróbico e histórico. A execução (`/app/treino/[id]`) registra repetições e carga por série, sugere a última carga usada, troca para o alternativo, conta o descanso com som e vibração e funciona sem internet (fila no aparelho, enviada quando a conexão volta).
 
+### Etapa 6: acompanhamento
+
+- Feedback ao fim do treino (esforço pela escala de Borg, dor com local e intensidade, exercícios não feitos, comentário), também sem internet. O profissional recebe aviso e lê o relatório do treino com séries, cargas, trocas e feedback.
+- Painel de retenção na lista de alunos: Engajado, Oscilando, Em risco, Abandono e Recuperado, com o motivo e filtro por status. Os critérios ficam em `/admin/acompanhamento`. O profissional é avisado quando um aluno entra em risco. O aluno não vê o próprio status.
+- Agenda de avaliações, reavaliações e atendimentos (`/pro/agenda` e `/app/agenda`), com as reavaliações previstas aparecendo para marcar horário e lembrete 24 horas antes.
+- Notificações no app (`/app/notificacoes`) e por push no navegador. O texto nunca leva dado de saúde.
+- Chat entre aluno e profissional, liberado pelo plano (`inclui_chat`, hoje só o Performance). O admin não lê as conversas.
+- Nutricionista parceiro (papel `nutricionista`): o aluno concede ou aceita a sugestão do profissional, pode revogar a qualquer momento, e o nutricionista só lê avaliações assinadas, evolução e treinos publicados (`/nutri`). Todo acesso vai para o log.
+- Teleconsulta (planos com `inclui_teleconsulta`): o aluno abre o link de agendamento da clínica parceira e registra data e link da sala na agenda. Nada de prontuário no app, e o profissional de Educação Física não vê consultas médicas.
+
+#### Tarefas agendadas
+
+No Supabase, a migração agenda pelo `pg_cron` os lembretes (a cada 10 minutos) e o recálculo da retenção (de hora em hora). O envio do push é uma rota do app; agende uma chamada a cada 5 minutos, por exemplo pelo Supabase Cron com `pg_net`:
+
+```sql
+select cron.schedule('shape-push', '*/5 * * * *', $$
+  select net.http_post(
+    url := 'https://SEU-DOMINIO/api/notificacoes/despachar',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || 'VALOR_DO_CRON_SECRET')
+  )
+$$);
+```
+
+### Etapa 7: pagamentos
+
+- Checkout em `/app/planos`: avaliação avulsa, mensal ou anual (cobrança única por ano), em Pix, cartão ou boleto. O pagamento acontece na fatura do Asaas; nenhum dado de cartão passa pelo app. Assinaturas em Pix recebem a oferta de Pix Automático do próprio Asaas.
+- Comparação "avulso × plano" com o custo de 12 meses de cada opção, só com números.
+- Crédito da avaliação: o valor pago na avulsa vira crédito por 30 dias e é descontado das primeiras cobranças do plano (cada cobrança fica com pelo menos R$ 5, o mínimo do gateway).
+- Webhook `/api/pagamentos/asaas` (token no cabeçalho `asaas-access-token`): confirma o pagamento e libera o plano, estende o acesso a cada renovação (mais 5 dias de tolerância), avisa quando a cobrança vence, corta no estorno e registra o cancelamento. Eventos repetidos ou fora de ordem não causam efeito duplicado.
+- `/app/pagamentos`: plano atual, cobranças com link para pagar e cancelamento da renovação (o acesso continua até o fim do período pago).
+- A interface `GatewayPagamento` (`apps/web/src/lib/pagamentos/gateway.ts`) isola o Asaas; o banco só recebe eventos normalizados.
+- A ativação manual pelo admin continua funcionando para vendas na loja.
+
+#### Configurar o Asaas
+
+1. Crie a conta (sandbox primeiro) e gere a chave da API.
+2. Em Integrações > Webhooks, cadastre `https://SEU-DOMINIO/api/pagamentos/asaas`, com um token de autenticação, e marque os eventos de cobrança e de assinatura.
+3. Preencha `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_AMBIENTE` e `SUPABASE_SERVICE_ROLE_KEY`.
+
+### Etapa 8: gamificação e loja
+
+- XP (define o nível: Iniciante, Consistente, Performance, Elite; nunca vence) e Shape Coins (trocadas por recompensas; valem 12 meses, teto de 300 por mês, indicação fora do teto). Os dois ficam em extratos que só aceitam inserção; o saldo é a soma do extrato e correções são estornos.
+- Pontos automáticos só por constância: treino concluído (1 por dia, com pelo menos 15 minutos e lançado até 3 dias depois), semana com a meta de treinos, avaliação inicial, reavaliação no prazo (até 7 dias depois da data prevista), desafio concluído e indicação que virou assinante. Nenhum resultado corporal ou dado médico pontua, e só clientes pontuam.
+- Antifraude: limite diário por ação, chave única por evento (o mesmo treino ou dia não pontua duas vezes), revisão em `/admin/gamificacao` (clientes no teto, com muitos treinos curtos ou muitos resgates), estorno de lançamento com motivo e bloqueio de pontuação, tudo no log de auditoria.
+- `/app/conquistas`: nível e progresso, saldo, coins a vencer em 30 dias, uso do teto do mês, tabela de pontos, desafios, código de indicação e extrato.
+- `/app/loja`: catálogo, resgate (exige plano ativo), cupons de uso único com QR e código, cancelamento com devolução dos coins, e cartão de membro com QR para o preço de membro.
+- `/atendente`: o caixa digita o código ou lê o QR pela câmera, vê primeiro nome, plano, desconto de membro e a recompensa, e dá baixa no cupom. Cada consulta fica no log; nenhum dado de saúde aparece.
+- `/admin/gamificacao`: regras gerais e pontos por ação, desafios, recompensas (com custo de referência em reais), lojas e atendentes, coins emitidos, resgatados e vencidos por mês.
+- Tarefa diária `engajamento.expirar_coins()` (pg_cron): lança o vencimento, avisa quem tem coins vencendo em 30 dias e vence cupons.
+
+### Etapa 9: painéis e LGPD
+
+- `/admin`: receita recorrente por plano, recebido no mês, valores em aberto, novos e encerrados, renovações canceladas, conversão da avaliação avulsa em plano (90 dias), avaliações e treinos do mês, profissionais ativos, assinantes sem profissional, cupons usados e retenção. Só contagens e valores; nenhum dado de saúde individual.
+- `/admin/simulador`: margem por cliente e por mês de cada plano (gateway, impostos, horas do profissional, app, coins resgatados, desconto de membro), mistura mensal/anual, margem da avulsa e ponto de equilíbrio. Preços, assinantes e o comportamento real de coins vêm do banco; o resto são estimativas editáveis, nada é salvo.
+- `/admin/auditoria`: ações administrativas e acessos a dados de saúde, com filtro por período, ação e pessoa.
+- `/pro`: indicadores da carteira (alunos, avaliações do mês, reavaliações atrasadas e próximas, rascunhos, anamneses para revisar, alunos sem treino publicado).
+- `/app/privacidade`: quem acessou meus dados de saúde, download dos meus dados (JSON) e pedido de exclusão.
+- `/admin/lgpd`: pedidos de exclusão com prazo de 15 dias. A execução cancela a renovação no gateway, apaga saúde, treino, mensagens, agenda, notificações, coins e cupons, apaga os arquivos do storage, anonimiza o cadastro e desativa o login. Ficam, sem nome ou contato, assinaturas e pagamentos (obrigação fiscal) e os logs. Precisa de `SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Estrutura
 
 ```
@@ -126,17 +185,22 @@ profissional com CREF ativo marcado como RT em Admin > Profissionais.
 
 ### Projeto Supabase na nuvem
 
-1. Crie um projeto na região São Paulo.
-2. `npx supabase link --project-ref <ref>` e `npx supabase db push`.
-3. Em Settings > API, adicione `core` em "Exposed schemas".
-4. Em Authentication > URL Configuration, cadastre a URL do app e `<url>/auth/callback`.
-5. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+1. Crie um projeto na região São Paulo e guarde a senha do banco.
+2. Em GitHub > Settings > Secrets and variables > Actions, crie o segredo `SUPABASE_DB_URL` com a string do botão Connect > Session pooler (com a senha no lugar de `[YOUR-PASSWORD]`).
+3. Rode a ação "Publicar banco" (aba Actions). Ela aplica as migrações que faltam e, na primeira vez, os dados iniciais. Também roda sozinha a cada mudança em `supabase/` na `main`. Para tornar administradora a primeira conta criada no app, rode de novo marcando "promover_primeiro_admin".
+4. Em Settings > Data API, inclua `core`, `saude`, `treino`, `engajamento` e `loja` em "Exposed schemas".
+5. Em Authentication > URL Configuration, cadastre a URL do app como Site URL e `<url>/auth/callback` em Redirect URLs.
+6. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+
+### Publicar o app (Vercel)
+
+Importe o repositório na Vercel com Root Directory `apps/web` e as variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (chave publishable) e `SUPABASE_SERVICE_ROLE_KEY` (chave secret). As do Asaas, push e `CRON_SECRET` são opcionais.
 
 ## Testes
 
 ```bash
-pnpm db:test      # 42 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
-pnpm test         # 66 testes unitários (fórmulas, travas, regras)
+pnpm db:test      # 100 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
+pnpm test         # 121 testes unitários (fórmulas, travas, regras, telas)
 pnpm typecheck
 ```
 
@@ -150,8 +214,16 @@ Supabase (`supabase/tests/auth_stub.sql`), então rodam em qualquer Postgres, in
 | `NEXT_PUBLIC_SUPABASE_URL` | app | URL da API do Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | app | Chave pública (anon); o acesso é limitado pelas políticas RLS |
 | `TEST_DATABASE_ADMIN_URL` | testes | Postgres onde os testes podem criar o banco `shape_test` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | app | Chave pública do push (gere com `npx web-push generate-vapid-keys`) |
+| `VAPID_PRIVATE_KEY` | servidor | Chave privada do push |
+| `VAPID_SUBJECT` | servidor | Contato do remetente do push (`mailto:...` da SHAPE) |
+| `SUPABASE_SERVICE_ROLE_KEY` | servidor | Só para a rota que despacha push (`/api/notificacoes/despachar`) |
+| `CRON_SECRET` | servidor | Senha que a tarefa agendada envia para despachar o push |
+| `ASAAS_API_KEY` | servidor | Chave da API do Asaas (sandbox ou produção) |
+| `ASAAS_WEBHOOK_TOKEN` | servidor | Token do webhook, o mesmo cadastrado no painel do Asaas |
+| `ASAAS_AMBIENTE` | servidor | `sandbox` ou `producao` |
 
-A chave `service_role` nunca vai para o app do navegador.
+A chave `service_role` nunca vai para o app do navegador: só o servidor a usa, no despacho de push e nas funções de pagamento (registrar o checkout e processar o webhook).
 
 ## Regras que o banco garante
 
@@ -162,3 +234,6 @@ A chave `service_role` nunca vai para o app do navegador.
 - Uma assinatura ativa por pessoa; um profissional responsável ativo por aluno.
 - Profissional só é vinculado com CREF ativo e dentro do limite de alunos.
 - Cada pessoa só vê os próprios dados; o profissional vê só os alunos vinculados.
+- Dados de saúde só são lidos por funções que registram o acesso; o titular vê esse registro e o admin também.
+- Extratos de coins e XP, avaliações assinadas e treinos publicados não podem ser alterados; a única exceção é a rotina de exclusão LGPD executada pelo admin.
+- Pontos só por constância; nenhum resultado corporal ou dado médico pontua.

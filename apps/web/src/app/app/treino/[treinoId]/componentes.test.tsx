@@ -6,6 +6,7 @@ vi.mock("./acoes", () => ({
   registrarSerie: vi.fn(),
   desfazerSerie: vi.fn(),
   concluirExecucao: vi.fn(),
+  registrarFeedback: vi.fn(),
 }));
 
 const { Descanso, Execucao } = await import("./Execucao");
