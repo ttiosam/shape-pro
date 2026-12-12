@@ -82,3 +82,21 @@ describe("composição na sessão", () => {
     expect(linhas[1]!.erro).toMatch(/faltam medidas/);
   });
 });
+
+describe("zonas de Karvonen", () => {
+  it("usa a FC máxima medida quando existe", async () => {
+    const { resultadosZonas } = await import("./avaliacao");
+    const z = resultadosZonas({ fcRepouso: 60, fcMaxMedida: 190, idade: 30 });
+    expect(z).toHaveLength(5);
+    // Zona 1: 60 + 0,5 × 130 = 125 até 60 + 0,6 × 130 = 138
+    expect(z[0]).toMatchObject({ codigo: "zona_1", valor: 125, detalhes: { fc_max: 138, fc_maxima_origem: "medida" } });
+    expect(z[4]!.detalhes).toMatchObject({ fc_max: 190 });
+  });
+
+  it("estima por Tanaka sem medida e não calcula sem FC de repouso", async () => {
+    const { resultadosZonas } = await import("./avaliacao");
+    const z = resultadosZonas({ fcRepouso: 60, idade: 40 });
+    expect(z[4]!.detalhes).toMatchObject({ fc_maxima: 180, fc_maxima_origem: "Tanaka et al., 2001" });
+    expect(resultadosZonas({ idade: 40 })).toEqual([]);
+  });
+});

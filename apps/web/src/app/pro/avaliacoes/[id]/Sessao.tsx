@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   avisoDeOrdem,
   BLOCOS,
   classificarPressao,
   consolidarDobra,
+  DURACAO_CRONOMETRO,
+  ESCALA_BORG,
   MOTIVOS_INTERRUPCAO,
+  type Vista,
   type CampoTeste,
   type Conversao,
   type Sexo,
@@ -18,21 +21,42 @@ import {
   consolidarRespostas,
   entradaComposicao,
   respostasDoTeste,
+  resultadosZonas,
   variaveisBase,
   type ProtocoloBanco,
   type Resposta,
   type TesteBanco,
 } from "@/lib/avaliacao";
 import { supabaseNavegador } from "@/lib/supabase/browser";
+import { armazenamentoIndexedDB, armazenamentoMemoria, FilaOffline, type Executor } from "@/lib/offline";
 import {
   assinar,
   corrigir,
   interromperTeste,
   registrarLiberacao,
+  removerFoto,
   salvarAnamnese,
   salvarConfigComposicao,
+  salvarPersonalizado,
+  salvarPostural,
   salvarTeste,
+  usarModelo,
 } from "./acoes";
+import { Fechamento, type Anexo } from "./Fechamento";
+import { BlocoPostural, type FotoAvaliacao, type FotoPendente, type Postural } from "./BlocoPostural";
+import { Cronometro } from "./Cronometro";
+import { enviarFoto } from "./fotos";
+
+/** Ações que funcionam sem internet (vão para a fila do aparelho). */
+const EXECUTORES: Record<string, Executor> = {
+  salvarTeste: salvarTeste as Executor,
+  salvarAnamnese: salvarAnamnese as Executor,
+  salvarConfigComposicao: salvarConfigComposicao as Executor,
+  salvarPostural: salvarPostural as Executor,
+  salvarPersonalizado: salvarPersonalizado as Executor,
+  interromperTeste: interromperTeste as Executor,
+  enviarFoto: enviarFoto as Executor,
+};
 
 type RespostaBanco = Parameters<typeof respostasDoTeste>[0][number];
 
@@ -58,6 +82,12 @@ export interface AvaliacaoSessao {
   respostas: RespostaBanco[];
   resultados: { codigo: string; valor: number; unidade: string; protocolo_codigo: string }[];
   alertas: { motivo: string; mensagem: string; liberado: boolean }[];
+  postural: Postural;
+  fotos: FotoAvaliacao[];
+  consentimento_fotos: boolean;
+  anexos: Anexo[];
+  intervalo_reavaliacao_dias: number;
+  modelo_personalizado: { id: string; nome: string; campos: CampoTeste[] } | null;
 }
 
 const NOMES_MOTIVO: Record<string, string> = {
@@ -69,7 +99,7 @@ const NOMES_MOTIVO: Record<string, string> = {
 const fmt = (v: number | null | undefined, casas = 1) =>
   v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: casas, minimumFractionDigits: casas });
 
-const BLOCOS_DISPONIVEIS = new Set([1, 2, 3, 4]);
+const BLOCOS_DISPONIVEIS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
 export function Sessao(props: {
   avaliacao: AvaliacaoSessao;
@@ -79,6 +109,7 @@ export function Sessao(props: {
   anamneseEnviada: { respostas: Record<string, string>; parq_algum_sim: boolean | null } | null;
   respostasAnteriores: RespostaBanco[];
   blocoInicial: number;
+  modelos: { id: string; nome: string }[];
 }) {
   const { avaliacao: a } = props;
   const router = useRouter();
@@ -87,6 +118,75 @@ export function Sessao(props: {
   const [feitos, setFeitos] = useState<number[]>(() => [...new Set(props.testes.filter((t) => a.respostas.some((r) => r.teste_codigo === t.codigo)).map((t) => t.bloco))]);
   const [mensagem, setMensagem] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
+
+  // Fila offline: guarda no aparelho o que não pôde ser enviado.
+  const [fila] = useState(
+    () => new FilaOffline(typeof indexedDB === "undefined" ? armazenamentoMemoria() : armazenamentoIndexedDB(), EXECUTORES),
+  );
+  const [online, setOnline] = useState(true);
+  const [naFila, setNaFila] = useState(0);
+  const [fotosPendentes, setFotosPendentes] = useState<FotoPendente[]>([]);
+  const [restaurado, setRestaurado] = useState<{ versao: number; anamnese?: Record<string, unknown>; postural?: Postural }>({ versao: 0 });
+
+  const contarFila = useCallback(async () => {
+    const itens = await fila.pendentes(a.id);
+    setNaFila(itens.length);
+    setFotosPendentes(
+      itens
+        .filter((i) => i.tipo === "enviarFoto")
+        .map((i) => ({ vista: String(i.args[2]), url: URL.createObjectURL(i.args[3] as Blob) })),
+    );
+    return itens;
+  }, [fila, a.id]);
+
+  const sincronizar = useCallback(async () => {
+    const r = await fila.sincronizar();
+    await contarFila();
+    if (r.falhas.length) {
+      setMensagem({ tipo: "erro", texto: `Algumas alterações guardadas no aparelho foram recusadas: ${r.falhas.map((f) => f.erro).join("; ")}` });
+    } else if (r.enviados > 0) {
+      setMensagem({ tipo: "ok", texto: `${r.enviados} alteração(ões) feitas sem internet foram enviadas.` });
+    }
+    if (r.enviados > 0 || r.falhas.length) router.refresh();
+  }, [fila, contarFila, router]);
+
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const ficouOnline = () => {
+      setOnline(true);
+      void sincronizar();
+    };
+    const ficouOffline = () => setOnline(false);
+    window.addEventListener("online", ficouOnline);
+    window.addEventListener("offline", ficouOffline);
+    // Ao abrir: recupera o que ficou na fila (respostas digitadas sem internet) e tenta enviar.
+    void contarFila().then((itens) => {
+      if (itens.length === 0) return;
+      const r: Record<string, Resposta[]> = {};
+      let anamnese: Record<string, unknown> | undefined;
+      let postural: Postural | undefined;
+      for (const i of itens) {
+        if (i.tipo === "salvarTeste") r[String(i.args[1])] = i.args[2] as Resposta[];
+        if (i.tipo === "salvarAnamnese") anamnese = i.args[1] as Record<string, unknown>;
+        if (i.tipo === "salvarPostural") postural = i.args[1] as Postural;
+      }
+      setRespostas((m) => ({ ...m, ...r }));
+      setRestaurado((x) => ({ versao: x.versao + 1, anamnese, postural }));
+      if (navigator.onLine) void sincronizar();
+    });
+    return () => {
+      window.removeEventListener("online", ficouOnline);
+      window.removeEventListener("offline", ficouOffline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const executar = (tipo: string, args: unknown[], n: number) =>
+    iniciar(async () => {
+      const r = await fila.executar(a.id, tipo, args);
+      await contarFila();
+      aposSalvar(r, n);
+    });
 
   // Respostas por teste (estado local de edição).
   const [respostas, setRespostas] = useState<Record<string, Resposta[]>>(() => {
@@ -99,6 +199,7 @@ export function Sessao(props: {
           ? respostasDoTeste(props.respostasAnteriores, t.codigo).filter((r) => r.campo === "estatura")
           : [];
     }
+    m.personalizado = respostasDoTeste(a.respostas, "personalizado");
     return m;
   });
 
@@ -115,19 +216,29 @@ export function Sessao(props: {
     setMensagem(null);
   }
 
-  function aposSalvar(r: { erro?: string; motivos?: string[] }, n: number) {
+  function aposSalvar(r: { erro?: string; motivos?: string[]; offline?: boolean }, n: number) {
     if (r.erro) setMensagem({ tipo: "erro", texto: r.erro });
-    else {
+    else if (r.offline) {
+      setMensagem({ tipo: "ok", texto: "Sem conexão: salvo no aparelho. Será enviado quando a internet voltar." });
+      setFeitos((f) => (f.includes(n) ? f : [...f, n]));
+    } else {
       setMensagem({ tipo: "ok", texto: "Salvo." });
       setFeitos((f) => (f.includes(n) ? f : [...f, n]));
       router.refresh();
     }
   }
 
-  const salvar = (teste: TesteBanco) =>
-    iniciar(async () => aposSalvar(await salvarTeste(a.id, teste.codigo, respostas[teste.codigo] ?? []), teste.bloco));
+  const salvar = (teste: TesteBanco) => executar("salvarTeste", [a.id, teste.codigo, respostas[teste.codigo] ?? []], teste.bloco);
 
   const alertasAbertos = a.alertas.filter((x) => !x.liberado);
+  const anamneseAtual = restaurado.anamnese ?? a.anamnese;
+  const bloqueio = (t: TesteBanco): string | undefined => {
+    if (t.maximo && alertasAbertos.length) return "Bloqueado: encaminhar para avaliação médica antes de testes de esforço.";
+    if (t.exige_experiencia && !anamneseAtual.experiencia_treino) return "Exige experiência de treino registrada na anamnese (bloco 1).";
+    return undefined;
+  };
+  const sinaisRepouso = props.testes.find((t) => t.codigo === "sinais_repouso");
+  const fcRepouso = sinaisRepouso ? consolidarRespostas(sinaisRepouso.campos, respostas.sinais_repouso ?? []).fc_repouso : undefined;
 
   return (
     <>
@@ -155,6 +266,17 @@ export function Sessao(props: {
         </section>
       )}
 
+      {(!online || naFila > 0) && (
+        <p className="aviso" role="status">
+          {online ? "Enviando" : "Sem conexão"}: {naFila} alteração(ões) guardada(s) neste aparelho.{" "}
+          {online && (
+            <button type="button" className="secundario" onClick={() => void sincronizar()}>
+              Enviar agora
+            </button>
+          )}
+        </p>
+      )}
+
       <nav className="linha" aria-label="Blocos da sessão" style={{ margin: "16px 0" }}>
         {BLOCOS.map((b) => (
           <button
@@ -169,6 +291,10 @@ export function Sessao(props: {
             {feitos.includes(b.numero) ? " ✓" : ""}
           </button>
         ))}
+        <button type="button" className={bloco === 10 ? "" : "secundario"} onClick={() => irPara(10)}>
+          Personalizada{a.modelo_personalizado ? `: ${a.modelo_personalizado.nome}` : ""}
+          {feitos.includes(10) ? " ✓" : ""}
+        </button>
       </nav>
 
       {mensagem && (
@@ -180,22 +306,61 @@ export function Sessao(props: {
       <fieldset disabled={!editavel || pendente} style={{ border: 0, padding: 0, margin: 0 }}>
         {bloco === 1 && (
           <BlocoAnamnese
-            avaliacao={a}
+            key={`anamnese-${restaurado.versao}`}
+            avaliacao={{ ...a, anamnese: anamneseAtual }}
             anamneseEnviada={props.anamneseEnviada}
-            aoSalvar={(dados) => iniciar(async () => aposSalvar(await salvarAnamnese(a.id, dados), 1))}
+            aoSalvar={(dados) => executar("salvarAnamnese", [a.id, dados], 1)}
           />
         )}
 
         {(bloco === 2 || bloco === 3) &&
           testesPorBloco(bloco).map((t) => (
             <FormTeste
-              key={t.codigo}
+              key={`${t.codigo}-${restaurado.versao}`}
               avaliacaoId={a.id}
               teste={t}
               respostas={respostas[t.codigo] ?? []}
               onChange={(r) => setRespostas((m) => ({ ...m, [t.codigo]: r }))}
               onSalvar={() => salvar(t)}
+              onInterromper={(motivo, obs) => executar("interromperTeste", [a.id, t.codigo, motivo, obs], t.bloco)}
               extra={<Calculados teste={t} respostas={respostas[t.codigo] ?? []} avaliacao={a} antropo={valoresAntropo} />}
+            />
+          ))}
+
+        {bloco === 5 && (
+          <BlocoPostural
+            key={`postural-${restaurado.versao}`}
+            alunoId={a.aluno_id}
+            postural={restaurado.postural ?? a.postural ?? {}}
+            fotos={a.fotos ?? []}
+            fotosPendentes={fotosPendentes}
+            consentimentoFotos={a.consentimento_fotos}
+            editavel={editavel}
+            onSalvar={(p) => executar("salvarPostural", [a.id, p], 5)}
+            onEnviarFoto={(vista: Vista, arquivo: File) => {
+              const ext = (arquivo.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+              executar("enviarFoto", [a.id, a.aluno_id, vista, arquivo, ext], 5);
+            }}
+            onRemoverFoto={(id) => {
+              if (!window.confirm("Remover esta foto?")) return;
+              iniciar(async () => aposSalvar(await removerFoto(a.id, id), 5));
+            }}
+          />
+        )}
+
+        {bloco >= 6 &&
+          testesPorBloco(bloco).map((t) => (
+            <FormTeste
+              key={`${t.codigo}-${restaurado.versao}`}
+              avaliacaoId={a.id}
+              teste={t}
+              respostas={respostas[t.codigo] ?? []}
+              onChange={(r) => setRespostas((m) => ({ ...m, [t.codigo]: r }))}
+              onSalvar={() => salvar(t)}
+              onInterromper={(motivo, obs) => executar("interromperTeste", [a.id, t.codigo, motivo, obs], t.bloco)}
+              bloqueio={bloqueio(t)}
+              cronometro
+              extra={<Calculados teste={t} respostas={respostas[t.codigo] ?? []} avaliacao={a} antropo={valoresAntropo} fcRepouso={fcRepouso} />}
             />
           ))}
 
@@ -208,22 +373,78 @@ export function Sessao(props: {
             antropo={valoresAntropo}
             setRespostas={(codigo, r) => setRespostas((m) => ({ ...m, [codigo]: r }))}
             onSalvarTeste={salvar}
+            onInterromper={(teste, m, o) => executar("interromperTeste", [a.id, teste, m, o], 4)}
             onSalvarConfig={(p, c, meta) =>
               iniciar(async () => {
-                const r = await salvarConfigComposicao(a.id, p, c, meta);
+                const r = await fila.executar(a.id, "salvarConfigComposicao", [a.id, p, c, meta]);
                 if (r.erro) return aposSalvar(r, 4);
-                aposSalvar(await salvarTeste(a.id, "dobras_cutaneas", respostas.dobras_cutaneas ?? []), 4);
+                aposSalvar(await fila.executar(a.id, "salvarTeste", [a.id, "dobras_cutaneas", respostas.dobras_cutaneas ?? []]), 4);
+                await contarFila();
               })
             }
           />
         )}
 
-        {testesPorBloco(bloco).length === 0 && bloco !== 1 && (
+        {bloco === 10 && (
+          <section className="cartao" style={{ marginBottom: 16 }}>
+            <h2>Avaliação personalizada</h2>
+            <div className="linha">
+              <select
+                aria-label="Modelo personalizado"
+                defaultValue={a.modelo_personalizado?.id ?? ""}
+                onChange={(e) => iniciar(async () => aposSalvar(await usarModelo(a.id, e.target.value || null), 10))}
+              >
+                <option value="">Sem modelo</option>
+                {props.modelos.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
+              <a href="/pro/modelos">Criar ou editar modelos</a>
+            </div>
+            {props.modelos.length === 0 && <p className="suave">Você ainda não tem modelos. Crie um em Modelos de avaliação personalizada.</p>}
+          </section>
+        )}
+        {bloco === 10 && a.modelo_personalizado && (
+          <FormTeste
+            key={`personalizado-${a.modelo_personalizado.id}-${restaurado.versao}`}
+            avaliacaoId={a.id}
+            teste={{
+              codigo: "personalizado",
+              nome: a.modelo_personalizado.nome,
+              bloco: 10,
+              objetivo: "",
+              instrucoes: "Campos definidos no modelo personalizado.",
+              materiais: "",
+              campos: a.modelo_personalizado.campos,
+              derivadas: [],
+              maximo: false,
+              exige_experiencia: false,
+              borg_ao_final: false,
+              versao: 1,
+            }}
+            respostas={respostas.personalizado ?? []}
+            onChange={(r) => setRespostas((m) => ({ ...m, personalizado: r }))}
+            onSalvar={() => executar("salvarPersonalizado", [a.id, respostas.personalizado ?? []], 10)}
+            onInterromper={(motivo, obs) => executar("interromperTeste", [a.id, "personalizado", motivo, obs], 10)}
+            cronometro
+          />
+        )}
+
+        {testesPorBloco(bloco).length === 0 && bloco !== 1 && bloco !== 5 && bloco !== 10 && (
           <p className="suave">Nenhum teste deste bloco foi aprovado pelo responsável técnico ainda.</p>
         )}
       </fieldset>
 
-      <Rodape avaliacao={a} pendente={pendente} iniciar={iniciar} setMensagem={setMensagem} />
+      <Fechamento
+        avaliacaoId={a.id}
+        alunoId={a.aluno_id}
+        intervalo={a.intervalo_reavaliacao_dias ?? 90}
+        anexos={a.anexos ?? []}
+        editavel={editavel && online}
+      />
+      <Rodape avaliacao={a} pendente={pendente} naFila={naFila} online={online} iniciar={iniciar} setMensagem={setMensagem} />
     </>
   );
 }
@@ -240,7 +461,10 @@ function FormTeste(props: {
   respostas: Resposta[];
   onChange: (r: Resposta[]) => void;
   onSalvar: () => void;
+  onInterromper: (motivo: string, observacao: string) => void;
   extra?: React.ReactNode;
+  bloqueio?: string;
+  cronometro?: boolean;
 }) {
   const { teste: t } = props;
   const [textos, setTextos] = useState<Record<string, string>>(() =>
@@ -264,6 +488,16 @@ function FormTeste(props: {
     props.onChange(lista);
   }
 
+  // Campo de tempo (s ou min) que recebe o valor do cronômetro progressivo.
+  const campoTempo = t.campos.find((c) => !c.lados && (c.unidade === "s" || c.unidade === "min"));
+  function lancarTempo(segundos: number) {
+    if (!campoTempo) return;
+    const valor = campoTempo.unidade === "min" ? Math.round((segundos / 60) * 100) / 100 : segundos;
+    const livre = Array.from({ length: campoTempo.tentativas }, (_, i) => `${campoTempo.codigo}||${i + 1}`).find((k) => !textos[k]?.trim());
+    const k = livre ?? `${campoTempo.codigo}||${campoTempo.tentativas}`;
+    atualizar({ ...textos, [k]: String(valor).replace(".", ",") }, confirmados);
+  }
+
   return (
     <section className="cartao" style={{ marginBottom: 16 }}>
       <div className="linha" style={{ justifyContent: "space-between" }}>
@@ -280,7 +514,23 @@ function FormTeste(props: {
         </div>
       </div>
       <p className="suave">{t.instrucoes}</p>
-      {interrompendo && <FormInterrupcao avaliacaoId={props.avaliacaoId} teste={t.codigo} fechar={() => setInterrompendo(false)} />}
+      {t.materiais && <p className="suave">Materiais: {t.materiais}</p>}
+      {props.bloqueio && <p className="aviso" role="alert">{props.bloqueio}</p>}
+      {interrompendo && (
+        <FormInterrupcao
+          registrar={(motivo, obs) => {
+            props.onInterromper(motivo, obs);
+            setInterrompendo(false);
+          }}
+        />
+      )}
+      <fieldset disabled={Boolean(props.bloqueio)} style={{ border: 0, padding: 0, margin: 0 }}>
+      {props.cronometro && !props.bloqueio && (
+        <Cronometro
+          duracao={DURACAO_CRONOMETRO[t.codigo]}
+          onUsar={campoTempo ? (seg) => lancarTempo(seg) : undefined}
+        />
+      )}
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
         {t.campos.map((c) => (
           <CampoNumerico
@@ -298,6 +548,20 @@ function FormTeste(props: {
           />
         ))}
       </div>
+      {t.borg_ao_final && (
+        <label style={{ display: "block", marginTop: 12 }}>
+          Percepção de esforço ao final (Borg 0 a 10)
+          <select value={textos["borg||1"] ?? ""} onChange={(e) => atualizar({ ...textos, "borg||1": e.target.value }, confirmados)}>
+            <option value="">—</option>
+            {ESCALA_BORG.map((b) => (
+              <option key={b.valor} value={String(b.valor)}>
+                {b.valor} · {b.rotulo}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      </fieldset>
       {props.extra}
     </section>
   );
@@ -370,11 +634,13 @@ function Calculados({
   respostas,
   avaliacao,
   antropo,
+  fcRepouso,
 }: {
   teste: TesteBanco;
   respostas: Resposta[];
   avaliacao: AvaliacaoSessao;
   antropo: Record<string, number>;
+  fcRepouso?: number;
 }) {
   const valores = consolidarRespostas(teste.campos, respostas);
   const derivadas = calcularDerivadas(teste.derivadas, {
@@ -382,9 +648,48 @@ function Calculados({
     ...valores,
   });
   const pa = teste.codigo === "sinais_repouso" && valores.pas != null && valores.pad != null ? classificarPressao(valores.pas, valores.pad) : null;
-  if (!derivadas.length && !pa) return null;
+  const zonas =
+    teste.codigo === "fc_maxima" ? resultadosZonas({ fcRepouso, fcMaxMedida: valores.fc_max_medida, idade: avaliacao.idade }) : [];
+  // Diferença entre lados (D/E) dos campos bilaterais.
+  const assimetrias = teste.campos
+    .filter((c) => c.lados && valores[`${c.codigo}_D`] != null && valores[`${c.codigo}_E`] != null)
+    .map((c) => {
+      const d = valores[`${c.codigo}_D`]!;
+      const e = valores[`${c.codigo}_E`]!;
+      const maior = Math.max(Math.abs(d), Math.abs(e));
+      return { rotulo: c.rotulo, pct: maior ? (Math.abs(d - e) / maior) * 100 : 0 };
+    });
+  if (!derivadas.length && !pa && !zonas.length && !assimetrias.length && teste.codigo !== "fc_maxima") return null;
   return (
-    <div className="linha" style={{ marginTop: 12 }}>
+    <div style={{ marginTop: 12 }}>
+      {teste.codigo === "fc_maxima" && fcRepouso == null && (
+        <p className="aviso">Registre a FC de repouso no bloco 2 para calcular as zonas de treino.</p>
+      )}
+      {zonas.length > 0 && (
+        <table style={{ marginBottom: 8 }}>
+          <caption className="suave" style={{ textAlign: "left" }}>
+            Zonas de treino (Karvonen) · FC máx. {String(zonas[0]!.detalhes!.fc_maxima)} bpm (
+            {zonas[0]!.detalhes!.fc_maxima_origem === "medida" ? "medida" : "estimada por Tanaka"}) · FC repouso {Math.round(fcRepouso!)} bpm
+          </caption>
+          <tbody>
+            {zonas.map((z) => (
+              <tr key={z.codigo}>
+                <td>{z.codigo.replace("zona_", "Zona ")}</td>
+                <td>{String(z.detalhes!.nome)}</td>
+                <td>
+                  {z.valor} a {String(z.detalhes!.fc_max)} bpm
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    <div className="linha">
+      {assimetrias.map((x) => (
+        <span key={x.rotulo} className={x.pct > 10 ? "etiqueta aviso" : "etiqueta"}>
+          {x.rotulo}: diferença D/E de {fmt(x.pct, 0)}%
+        </span>
+      ))}
       {pa && (
         <span className={pa.hipertensao ? "etiqueta aviso" : "etiqueta"}>
           Média {Math.round(valores.pas!)}/{Math.round(valores.pad!)} mmHg · {pa.rotulo} (tabela pendente de aprovação)
@@ -395,6 +700,7 @@ function Calculados({
           {teste.derivadas.find((x) => x.codigo === d.codigo)?.rotulo}: {fmt(d.valor, 2)} {d.unidade}
         </span>
       ))}
+    </div>
     </div>
   );
 }
@@ -547,6 +853,7 @@ function BlocoComposicao(props: {
   antropo: Record<string, number>;
   setRespostas: (codigo: string, r: Resposta[]) => void;
   onSalvarTeste: (t: TesteBanco) => void;
+  onInterromper: (teste: string, motivo: string, observacao: string) => void;
   onSalvarConfig: (protocolos: string[], conversao: Conversao, meta: number | null) => void;
 }) {
   const a = props.avaliacao;
@@ -614,6 +921,7 @@ function BlocoComposicao(props: {
           respostas={props.respostas.dobras_cutaneas ?? []}
           onChange={(r) => props.setRespostas("dobras_cutaneas", r)}
           onSalvar={() => props.onSalvarTeste(dobrasTeste)}
+          onInterromper={(m, o) => props.onInterromper(dobrasTeste.codigo, m, o)}
         />
       )}
 
@@ -669,6 +977,7 @@ function BlocoComposicao(props: {
           respostas={props.respostas.bioimpedancia ?? []}
           onChange={(r) => props.setRespostas("bioimpedancia", r)}
           onSalvar={() => props.onSalvarTeste(bia)}
+          onInterromper={(m, o) => props.onInterromper(bia.codigo, m, o)}
         />
       )}
     </>
@@ -726,17 +1035,9 @@ function FormLiberacao({ avaliacao, aoSalvar }: { avaliacao: AvaliacaoSessao; ao
   );
 }
 
-function FormInterrupcao({ avaliacaoId, teste, fechar }: { avaliacaoId: string; teste: string; fechar: () => void }) {
-  const [erro, setErro] = useState<string | null>(null);
+function FormInterrupcao({ registrar }: { registrar: (motivo: string, observacao: string) => void }) {
   return (
-    <form
-      className="linha cartao"
-      action={async (f) => {
-        const r = await interromperTeste(avaliacaoId, teste, String(f.get("motivo")), String(f.get("obs") ?? ""));
-        if (r.erro) setErro(r.erro);
-        else fechar();
-      }}
-    >
+    <form className="linha cartao" action={(f) => registrar(String(f.get("motivo")), String(f.get("obs") ?? ""))}>
       <select name="motivo" required aria-label="Motivo da interrupção">
         {MOTIVOS_INTERRUPCAO.map((m) => (
           <option key={m}>{m}</option>
@@ -744,7 +1045,6 @@ function FormInterrupcao({ avaliacaoId, teste, fechar }: { avaliacaoId: string; 
       </select>
       <input name="obs" placeholder="Observação" />
       <button>Registrar interrupção</button>
-      {erro && <span className="erro">{erro}</span>}
     </form>
   );
 }
@@ -752,11 +1052,15 @@ function FormInterrupcao({ avaliacaoId, teste, fechar }: { avaliacaoId: string; 
 function Rodape({
   avaliacao: a,
   pendente,
+  naFila,
+  online,
   iniciar,
   setMensagem,
 }: {
   avaliacao: AvaliacaoSessao;
   pendente: boolean;
+  naFila: number;
+  online: boolean;
   iniciar: (f: () => Promise<void>) => void;
   setMensagem: (m: { tipo: "erro" | "ok"; texto: string } | null) => void;
 }) {
@@ -765,9 +1069,12 @@ function Rodape({
     return (
       <section className="cartao" style={{ marginTop: 24 }}>
         <p>Ao assinar, a avaliação fica travada com seu nome, CREF, data e hora. Correções depois criam uma nova versão.</p>
+        {(naFila > 0 || !online) && (
+          <p className="aviso">A assinatura precisa de internet e de todas as alterações já enviadas.</p>
+        )}
         <button
           type="button"
-          disabled={pendente}
+          disabled={pendente || naFila > 0 || !online}
           onClick={() => {
             if (!window.confirm("Assinar e travar esta avaliação?")) return;
             iniciar(async () => {
@@ -784,6 +1091,11 @@ function Rodape({
   }
   return (
     <section className="cartao" style={{ marginTop: 24 }}>
+      <p>
+        <a className="botao" href={`/app/avaliacoes/${a.id}`}>
+          Ver resultado e PDF
+        </a>
+      </p>
       <p>
         Assinada por {a.assinatura_nome} · CREF {a.assinatura_cref} · {a.assinada_em ? new Date(a.assinada_em).toLocaleString("pt-BR") : ""}
       </p>

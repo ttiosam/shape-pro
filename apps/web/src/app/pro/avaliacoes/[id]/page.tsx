@@ -19,13 +19,14 @@ export default async function PaginaAvaliacao({
   if (error || !data) redirect("/pro?erro=avaliacao");
   const avaliacao = data as AvaliacaoSessao;
 
-  const [testes, protocolos, envio, anteriores] = await Promise.all([
+  const [testes, protocolos, envio, anteriores, modelos] = await Promise.all([
     db.from("protocolo_teste").select("*").eq("ativo", true).order("bloco"),
     db.from("protocolo_composicao").select("*").eq("ativo", true).order("nome"),
     avaliacao.anamnese_envio_id
       ? db.rpc("ler_anamnese", { p_envio: avaliacao.anamnese_envio_id })
       : Promise.resolve({ data: null }),
     db.rpc("listar_avaliacoes", { p_aluno: avaliacao.aluno_id }),
+    db.from("modelo_personalizado").select("id, nome").eq("ativo", true).order("nome"),
   ]);
 
   // Reaproveitamento: valores da última avaliação assinada pré-preenchem a sessão.
@@ -56,6 +57,7 @@ export default async function PaginaAvaliacao({
         anamneseEnviada={(envio.data as { respostas: Record<string, string>; parq_algum_sim: boolean | null } | null) ?? null}
         respostasAnteriores={(anterior as AvaliacaoSessao | null)?.respostas ?? []}
         blocoInicial={Number(bloco) || 1}
+        modelos={(modelos.data ?? []) as { id: string; nome: string }[]}
       />
     </main>
   );
