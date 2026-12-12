@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 7 concluídas
+## Estado atual: MVP completo (etapas 0 a 9)
 
 ### Etapa 0: fundação
 
@@ -138,6 +138,15 @@ $$);
 - `/admin/gamificacao`: regras gerais e pontos por ação, desafios, recompensas (com custo de referência em reais), lojas e atendentes, coins emitidos, resgatados e vencidos por mês.
 - Tarefa diária `engajamento.expirar_coins()` (pg_cron): lança o vencimento, avisa quem tem coins vencendo em 30 dias e vence cupons.
 
+### Etapa 9: painéis e LGPD
+
+- `/admin`: receita recorrente por plano, recebido no mês, valores em aberto, novos e encerrados, renovações canceladas, conversão da avaliação avulsa em plano (90 dias), avaliações e treinos do mês, profissionais ativos, assinantes sem profissional, cupons usados e retenção. Só contagens e valores; nenhum dado de saúde individual.
+- `/admin/simulador`: margem por cliente e por mês de cada plano (gateway, impostos, horas do profissional, app, coins resgatados, desconto de membro), mistura mensal/anual, margem da avulsa e ponto de equilíbrio. Preços, assinantes e o comportamento real de coins vêm do banco; o resto são estimativas editáveis, nada é salvo.
+- `/admin/auditoria`: ações administrativas e acessos a dados de saúde, com filtro por período, ação e pessoa.
+- `/pro`: indicadores da carteira (alunos, avaliações do mês, reavaliações atrasadas e próximas, rascunhos, anamneses para revisar, alunos sem treino publicado).
+- `/app/privacidade`: quem acessou meus dados de saúde, download dos meus dados (JSON) e pedido de exclusão.
+- `/admin/lgpd`: pedidos de exclusão com prazo de 15 dias. A execução cancela a renovação no gateway, apaga saúde, treino, mensagens, agenda, notificações, coins e cupons, apaga os arquivos do storage, anonimiza o cadastro e desativa o login. Ficam, sem nome ou contato, assinaturas e pagamentos (obrigação fiscal) e os logs. Precisa de `SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Estrutura
 
 ```
@@ -176,11 +185,16 @@ profissional com CREF ativo marcado como RT em Admin > Profissionais.
 
 ### Projeto Supabase na nuvem
 
-1. Crie um projeto na região São Paulo.
-2. `npx supabase link --project-ref <ref>` e `npx supabase db push`.
-3. Em Settings > API, adicione `core` em "Exposed schemas".
-4. Em Authentication > URL Configuration, cadastre a URL do app e `<url>/auth/callback`.
-5. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+1. Crie um projeto na região São Paulo e guarde a senha do banco.
+2. Em GitHub > Settings > Secrets and variables > Actions, crie o segredo `SUPABASE_DB_URL` com a string do botão Connect > Session pooler (com a senha no lugar de `[YOUR-PASSWORD]`).
+3. Rode a ação "Publicar banco" (aba Actions). Ela aplica as migrações que faltam e, na primeira vez, os dados iniciais. Também roda sozinha a cada mudança em `supabase/` na `main`. Para tornar administradora a primeira conta criada no app, rode de novo marcando "promover_primeiro_admin".
+4. Em Settings > Data API, inclua `core`, `saude`, `treino`, `engajamento` e `loja` em "Exposed schemas".
+5. Em Authentication > URL Configuration, cadastre a URL do app como Site URL e `<url>/auth/callback` em Redirect URLs.
+6. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+
+### Publicar o app (Vercel)
+
+Importe o repositório na Vercel com Root Directory `apps/web` e as variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (chave publishable) e `SUPABASE_SERVICE_ROLE_KEY` (chave secret). As do Asaas, push e `CRON_SECRET` são opcionais.
 
 ## Testes
 
@@ -220,3 +234,6 @@ A chave `service_role` nunca vai para o app do navegador: só o servidor a usa, 
 - Uma assinatura ativa por pessoa; um profissional responsável ativo por aluno.
 - Profissional só é vinculado com CREF ativo e dentro do limite de alunos.
 - Cada pessoa só vê os próprios dados; o profissional vê só os alunos vinculados.
+- Dados de saúde só são lidos por funções que registram o acesso; o titular vê esse registro e o admin também.
+- Extratos de coins e XP, avaliações assinadas e treinos publicados não podem ser alterados; a única exceção é a rotina de exclusão LGPD executada pelo admin.
+- Pontos só por constância; nenhum resultado corporal ou dado médico pontua.

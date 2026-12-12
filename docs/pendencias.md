@@ -51,3 +51,9 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Treinar os atendentes no caixa: consulta do código, baixa do cupom, aplicação do desconto de membro no PDV atual (a integração com o PDV fica para a fase 2).
 - [ ] Desafios: criar o primeiro calendário (sugestão: um por mês, meta de 12 treinos).
 - [ ] Testar a leitura de QR pela câmera nos aparelhos do caixa (usa `BarcodeDetector`, disponível no Chrome do Android; no iPhone o atendente digita o código).
+- [ ] Revisão jurídica do fluxo de exclusão: o que fica retido (pagamentos por 5 anos, logs) e o texto mostrado ao titular. Definir se avaliações assinadas precisam ser guardadas por algum prazo profissional antes de apagar.
+- [ ] Nomear o encarregado de dados (DPO) e publicar o contato na política de privacidade.
+- [ ] Rotina para apagar de vez, após 5 anos, os registros financeiros de titulares excluídos.
+- [ ] Confirmar no Asaas as taxas reais da conta e a alíquota de impostos para preencher o simulador de margem (os valores iniciais são estimativas).
+- [ ] Definir o horário do profissional usado no simulador e o tempo médio de acompanhamento por plano.
+- [ ] Checklist de produção: projeto Supabase em São Paulo, chaves de produção, domínio, pg_cron ativo (coins, retenção, lembretes), despacho de push agendado, backups do banco e do storage.
