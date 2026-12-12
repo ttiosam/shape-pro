@@ -5,6 +5,8 @@
 import {
   calcularComposicao,
   compilar,
+  fcMaxTanaka,
+  zonasKarvonen,
   consolidar,
   pesoParaMeta,
   VERSAO_MOTOR,
@@ -213,4 +215,23 @@ export function respostasDoTeste(
       valor: Number(r.valor),
       confirmado: r.fora_da_faixa_confirmado,
     }));
+}
+
+/**
+ * Zonas de treino por Karvonen: FC de repouso do bloco 2 e FC máxima medida
+ * (ou estimada por Tanaka quando não houver medida).
+ */
+export function resultadosZonas(p: { fcRepouso?: number; fcMaxMedida?: number; idade: number }): ResultadoGravar[] {
+  if (p.fcRepouso == null) return [];
+  const medida = p.fcMaxMedida != null;
+  const fcMax = medida ? p.fcMaxMedida! : fcMaxTanaka(p.idade);
+  if (fcMax <= p.fcRepouso) return [];
+  const origem = medida ? "medida" : "Tanaka et al., 2001";
+  return zonasKarvonen(p.fcRepouso, fcMax).map((z) => ({
+    codigo: `zona_${z.zona}`,
+    valor: z.fcMin,
+    unidade: "bpm",
+    formula: `FCrep + ${z.de}..${z.ate} × (FCmáx − FCrep)`,
+    detalhes: { nome: z.nome, fc_min: z.fcMin, fc_max: z.fcMax, fc_repouso: p.fcRepouso, fc_maxima: Math.round(fcMax), fc_maxima_origem: origem, referencia: "Karvonen et al., 1957" },
+  }));
 }

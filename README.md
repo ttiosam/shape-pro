@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0, 1 e 2 concluídas
+## Estado atual: etapas 0 a 3 concluídas
 
 ### Etapa 0: fundação
 
@@ -57,6 +57,15 @@ pnpm --filter @shape/protocolos gerar-seed
 - Travas de segurança no banco: PAR-Q com "sim", dor no peito ou pressão elevada abrem alerta e bloqueiam testes máximos até liberação médica registrada (com documento no bucket privado `saude`). Interrupção de teste com motivo.
 - Assinatura com nome e CREF trava a avaliação; correção cria nova versão com motivo e mantém a anterior.
 - Dados pessoais de saúde só passam por funções do banco que checam vínculo e registram cada acesso.
+
+### Etapa 3: blocos 5 a 9, fotos e uso offline
+
+- Bloco 5 (postural): fotos por vista (anterior, posterior, laterais) com grade de alinhamento e achados descritivos por região, com grau. Fotos só com o consentimento de fotos do aluno, que é separado do de saúde; o banco e o Storage checam isso.
+- Blocos 6 a 9: mobilidade, FMS, força, 1RM estimado, potência, velocidade, agilidade e cardiorrespiratório. Testes máximos ficam bloqueados com alerta aberto; 1RM exige experiência de treino na anamnese (também checado no banco).
+- Cronômetro regressivo nos testes com duração fixa (1 min, 6 min, 12 min, 30 s) com som e vibração no fim; progressivo nos demais, lançando o tempo no campo.
+- Borg (0 a 10) ao final dos testes de esforço; diferença entre lados D/E nos testes bilaterais.
+- Zonas de treino por Karvonen com a FC de repouso do bloco 2 e a FC máxima medida ou estimada por Tanaka.
+- Offline: sem internet, cada alteração vai para uma fila no aparelho (IndexedDB) e é enviada na ordem quando a conexão volta. Fotos também. A página da avaliação fica guardada pelo service worker para reabrir sem internet; o cache é apagado ao sair da conta. Assinar exige internet e fila vazia.
 
 ## Estrutura
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { RegistrarSW } from "@/components/RegistrarSW";
 
 export const metadata: Metadata = {
   title: "SHAPE PRO",
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </nav>
         </header>
         {children}
+        <RegistrarSW />
       </body>
     </html>
   );

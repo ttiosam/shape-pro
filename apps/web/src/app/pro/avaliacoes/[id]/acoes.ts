@@ -8,6 +8,7 @@ import {
   consolidarRespostas,
   entradaComposicao,
   respostasDoTeste,
+  resultadosZonas,
   variaveisBase,
   VERSAO_MOTOR,
   type ProtocoloBanco,
@@ -16,6 +17,7 @@ import {
   type TesteBanco,
 } from "@/lib/avaliacao";
 import { saude } from "@/lib/dados";
+import { supabaseServidor } from "@/lib/supabase/server";
 
 export type Retorno = { erro?: string; motivos?: string[] };
 
@@ -84,6 +86,17 @@ export async function salvarTeste(avaliacaoId: string, testeCodigo: string, resp
     };
     let resultados = calcularDerivadas(teste.derivadas, vars);
     if (testeCodigo === "dobras_cutaneas") resultados = resultados.concat(await resultadosComposicao(db, avaliacao, valores));
+    if (testeCodigo === "fc_maxima") {
+      const repouso = respostasDoTeste(avaliacao.respostas, "sinais_repouso").filter((r) => r.campo === "fc_repouso");
+      const medida = respostas.find((r) => r.campo === "fc_max_medida");
+      resultados = resultados.concat(
+        resultadosZonas({
+          fcRepouso: repouso.length ? repouso.reduce((s, r) => s + r.valor, 0) / repouso.length : undefined,
+          fcMaxMedida: medida?.valor,
+          idade: avaliacao.idade,
+        }),
+      );
+    }
 
     const { error } = await db.rpc("salvar_teste", {
       p_avaliacao: avaliacaoId,
@@ -176,4 +189,30 @@ export async function assinar(avaliacaoId: string): Promise<Retorno> {
 export async function corrigir(avaliacaoId: string, motivo: string): Promise<Retorno & { id?: string }> {
   const { data, error } = await (await saude()).rpc("corrigir_avaliacao", { p_avaliacao: avaliacaoId, p_motivo: motivo });
   return error ? { erro: error.message } : { id: data as string };
+}
+
+export async function salvarPostural(avaliacaoId: string, postural: Record<string, unknown>): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("salvar_postural", { p_avaliacao: avaliacaoId, p_postural: postural });
+  if (error) return { erro: error.message };
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return {};
+}
+
+export async function registrarFoto(avaliacaoId: string, vista: string, path: string): Promise<Retorno & { id?: string }> {
+  const { data, error } = await (await saude()).rpc("registrar_foto", { p_avaliacao: avaliacaoId, p_vista: vista, p_path: path });
+  if (error) return { erro: error.message };
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return { id: data as string };
+}
+
+export async function removerFoto(avaliacaoId: string, fotoId: string): Promise<Retorno> {
+  const db = await saude();
+  const { data, error } = await db.rpc("remover_foto", { p_foto: fotoId });
+  if (error) return { erro: error.message };
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  // O banco só devolve o caminho quando nenhuma outra versão usa a mesma foto.
+  if (!data) return {};
+  const { error: e2 } = await (await supabaseServidor()).storage.from("saude").remove([data as string]);
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return e2 ? { erro: `Registro removido, mas o arquivo não foi apagado: ${e2.message}` } : {};
 }

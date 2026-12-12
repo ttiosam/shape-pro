@@ -28,3 +28,6 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Identidade visual (logo, cores, fontes) para a etapa de acabamento.
 - [ ] Substituir as perguntas do PAR-Q (hoje minuta própria) pelo texto licenciado do PAR-Q+ ou por questionário revisado pelo RT.
 - [ ] Criar o bucket privado `saude` no projeto da nuvem caso a migração de storage não rode (ela verifica se o schema storage existe).
+- [ ] Revisar com o RT a lista de achados posturais sugeridos e a regra de 10% de diferença entre lados.
+- [ ] Anexar o laudo do VO2 de ergoespirometria (fica para a etapa 4, junto com anexos).
+- [ ] Dados guardados no aparelho enquanto offline ficam no navegador do profissional até sincronizar; orientar o uso de aparelho com bloqueio de tela.
