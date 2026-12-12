@@ -12,3 +12,4 @@ export * from "./seguranca";
 export * from "./catalogo";
 export * from "./sessao";
 export * from "./classificacao";
+export * from "./postural";

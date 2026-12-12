@@ -85,6 +85,9 @@ export interface PlanoAtivo {
   inclui_chat: boolean;
   inclui_teleconsulta: boolean;
   desconto_membro_pct: number;
+  periodicidade: "avulsa" | "mensal" | "anual";
+  origem: "manual" | "gateway";
+  renovacao_cancelada_em: string | null;
 }
 
 export async function planoAtivo(): Promise<PlanoAtivo | null> {
@@ -107,4 +110,23 @@ export async function exigirGestorCatalogo(): Promise<{ usuario: Usuario; rt: bo
   const rt = await ehResponsavelTecnico();
   if (usuario.papel !== "admin" && !rt) redirect("/app?erro=sem-permissao");
   return { usuario, rt };
+}
+
+
+export async function treinoCatalogo() {
+  return (await supabaseServidor()).schema("treino");
+}
+
+/** URL pública da mídia de um exercício (bucket público "exercicios"). */
+export function urlMidia(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/exercicios/${path}`;
+}
+
+export async function engajamento() {
+  return (await supabaseServidor()).schema("engajamento");
+}
+
+export async function loja() {
+  return (await supabaseServidor()).schema("loja");
 }

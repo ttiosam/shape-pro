@@ -4,6 +4,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@shape/protocolos"],
+  serverExternalPackages: ["@react-pdf/renderer"],
   async headers() {
     return [
       {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ehResponsavelTecnico, planoAtivo, usuarioAtual } from "@/lib/dados";
+import { ehResponsavelTecnico, engajamento, planoAtivo, usuarioAtual } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,10 @@ export default async function MinhaArea({
   const usuario = await usuarioAtual();
   const plano = await planoAtivo();
   const rt = await ehResponsavelTecnico();
+  const { count: naoLidas } = await (await engajamento())
+    .from("notificacao")
+    .select("id", { count: "exact", head: true })
+    .is("lida_em", null);
   const fim = plano?.fim ? new Date(plano.fim).toLocaleDateString("pt-BR") : null;
 
   return (
@@ -37,8 +41,8 @@ export default async function MinhaArea({
             </p>
           ) : (
             <p>
-              Você ainda não tem um plano ativo. Agende sua avaliação física na loja SHAPE para
-              começar.
+              Você ainda não tem um plano ativo. Comece pela avaliação física na loja SHAPE ou{" "}
+              <Link href="/app/planos">veja os planos</Link>.
             </p>
           )}
         </section>
@@ -46,6 +50,69 @@ export default async function MinhaArea({
 
       <h2>Atalhos</h2>
       <div className="linha">
+        {usuario.papel === "cliente" && (
+          <Link className="botao" href="/app/treino">
+            Meu treino
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/agenda">
+            Agenda
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/chat">
+            Mensagens
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/conquistas">
+            Conquistas
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/loja">
+            Loja e cartão de membro
+          </Link>
+        )}
+        {usuario.papel === "atendente" && (
+          <Link className="botao" href="/atendente">
+            Caixa: cupons e cartão de membro
+          </Link>
+        )}
+        {usuario.papel === "nutricionista" && (
+          <Link className="botao" href="/nutri">
+            Meus pacientes
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/pagamentos">
+            Plano e pagamentos
+          </Link>
+        )}
+        <Link className="botao secundario" href="/app/notificacoes">
+          Notificações{naoLidas ? ` (${naoLidas})` : ""}
+        </Link>
+        {usuario.papel === "cliente" && (
+          <Link className="botao" href="/app/anamneses">
+            Minhas anamneses
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao" href="/app/avaliacoes">
+            Minhas avaliações
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/evolucao">
+            Minha evolução
+          </Link>
+        )}
+        {usuario.papel === "profissional" && (
+          <Link className="botao" href="/pro">
+            Meus alunos e avaliações
+          </Link>
+        )}
         <Link className="botao secundario" href="/app/privacidade">
           Privacidade e consentimentos
         </Link>
