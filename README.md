@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 6 concluídas
+## Estado atual: etapas 0 a 7 concluídas
 
 ### Etapa 0: fundação
 
@@ -111,6 +111,22 @@ select cron.schedule('shape-push', '*/5 * * * *', $$
 $$);
 ```
 
+### Etapa 7: pagamentos
+
+- Checkout em `/app/planos`: avaliação avulsa, mensal ou anual (cobrança única por ano), em Pix, cartão ou boleto. O pagamento acontece na fatura do Asaas; nenhum dado de cartão passa pelo app. Assinaturas em Pix recebem a oferta de Pix Automático do próprio Asaas.
+- Comparação "avulso × plano" com o custo de 12 meses de cada opção, só com números.
+- Crédito da avaliação: o valor pago na avulsa vira crédito por 30 dias e é descontado das primeiras cobranças do plano (cada cobrança fica com pelo menos R$ 5, o mínimo do gateway).
+- Webhook `/api/pagamentos/asaas` (token no cabeçalho `asaas-access-token`): confirma o pagamento e libera o plano, estende o acesso a cada renovação (mais 5 dias de tolerância), avisa quando a cobrança vence, corta no estorno e registra o cancelamento. Eventos repetidos ou fora de ordem não causam efeito duplicado.
+- `/app/pagamentos`: plano atual, cobranças com link para pagar e cancelamento da renovação (o acesso continua até o fim do período pago).
+- A interface `GatewayPagamento` (`apps/web/src/lib/pagamentos/gateway.ts`) isola o Asaas; o banco só recebe eventos normalizados.
+- A ativação manual pelo admin continua funcionando para vendas na loja.
+
+#### Configurar o Asaas
+
+1. Crie a conta (sandbox primeiro) e gere a chave da API.
+2. Em Integrações > Webhooks, cadastre `https://SEU-DOMINIO/api/pagamentos/asaas`, com um token de autenticação, e marque os eventos de cobrança e de assinatura.
+3. Preencha `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_AMBIENTE` e `SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Estrutura
 
 ```
@@ -158,8 +174,8 @@ profissional com CREF ativo marcado como RT em Admin > Profissionais.
 ## Testes
 
 ```bash
-pnpm db:test      # 93 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
-pnpm test         # 112 testes unitários (fórmulas, travas, regras, telas)
+pnpm db:test      # 100 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
+pnpm test         # 121 testes unitários (fórmulas, travas, regras, telas)
 pnpm typecheck
 ```
 
@@ -178,8 +194,11 @@ Supabase (`supabase/tests/auth_stub.sql`), então rodam em qualquer Postgres, in
 | `VAPID_SUBJECT` | servidor | Contato do remetente do push (`mailto:...` da SHAPE) |
 | `SUPABASE_SERVICE_ROLE_KEY` | servidor | Só para a rota que despacha push (`/api/notificacoes/despachar`) |
 | `CRON_SECRET` | servidor | Senha que a tarefa agendada envia para despachar o push |
+| `ASAAS_API_KEY` | servidor | Chave da API do Asaas (sandbox ou produção) |
+| `ASAAS_WEBHOOK_TOKEN` | servidor | Token do webhook, o mesmo cadastrado no painel do Asaas |
+| `ASAAS_AMBIENTE` | servidor | `sandbox` ou `producao` |
 
-A chave `service_role` nunca vai para o app do navegador: só a rota de despacho de push, no servidor, a usa.
+A chave `service_role` nunca vai para o app do navegador: só o servidor a usa, no despacho de push e nas funções de pagamento (registrar o checkout e processar o webhook).
 
 ## Regras que o banco garante
 

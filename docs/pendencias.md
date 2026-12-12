@@ -43,3 +43,7 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Ícone do app (manifest e notificações) junto com a identidade visual.
 - [ ] Cadastrar a clínica parceira e o link de agendamento; contrato com a clínica (já listado) antes de liberar a teleconsulta.
 - [ ] Revisão jurídica do texto de concessão de acesso ao nutricionista e do aviso no chat sobre dor forte ou mal-estar.
+- [ ] Testar no sandbox do Asaas: pagamento da primeira fatura de assinatura com cartão e confirmação de que as próximas cobranças caem no mesmo cartão; oferta de Pix Automático (exige conta aprovada e chave Pix).
+- [ ] Regra de cancelamento do plano anual (cobrança única por ano): reembolso proporcional ou não. Revisão jurídica à luz do CDC, incluindo o direito de arrependimento de 7 dias em compra on-line.
+- [ ] Texto da nota de serviço e configuração de emissão automática de NFS-e no Asaas.
+- [ ] Definir se o crédito da avaliação avulsa vale também quando o cliente assina na loja (ativação manual); hoje só vale no checkout on-line.

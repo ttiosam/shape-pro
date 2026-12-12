@@ -85,6 +85,9 @@ export interface PlanoAtivo {
   inclui_chat: boolean;
   inclui_teleconsulta: boolean;
   desconto_membro_pct: number;
+  periodicidade: "avulsa" | "mensal" | "anual";
+  origem: "manual" | "gateway";
+  renovacao_cancelada_em: string | null;
 }
 
 export async function planoAtivo(): Promise<PlanoAtivo | null> {
