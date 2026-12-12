@@ -48,7 +48,7 @@ jobs:
         if: steps.segredo.outputs.ok == 'true'
         run: |
           # A conexão direta (db.<ref>.supabase.co) só tem IPv6, que o GitHub não
-          # alcança. Se o segredo for essa, tenta o pooler de sessão de São Paulo.
+          # alcança. Se o segredo for essa, tenta o pooler de sessão (São Paulo primeiro).
           if psql "$DB" -tAc "select 1" > /dev/null 2>&1; then
             echo "Conexão do segredo funciona."
             exit 0
@@ -60,17 +60,20 @@ jobs:
           if host.startswith("db.") and host.endswith(".supabase.co"):
               ref = host.split(".")[1]
               senha = u.quote(u.unquote(d.password or ""), safe="")
-              for n in (0, 1):
-                  print(f"postgresql://postgres.{ref}:{senha}@aws-{n}-sa-east-1.pooler.supabase.com:5432/postgres")
+              regioes = ["sa-east-1", "us-east-1", "us-east-2", "us-west-1", "eu-central-1", "eu-west-1", "eu-west-2", "ap-southeast-1"]
+              for r in regioes:
+                  for n in (0, 1):
+                      print(f"postgresql://postgres.{ref}:{senha}@aws-{n}-{r}.pooler.supabase.com:5432/postgres")
           PY
           )
           for c in $candidatos; do
             echo "::add-mask::$c"
-            if psql "$c" -tAc "select 1" > /dev/null 2>&1; then
+            if psql "$c" -tAc "select 1" > /dev/null 2> /tmp/erro; then
               echo "Usando o pooler de sessão (o segredo tem a conexão direta, só IPv6)."
               echo "DB=$c" >> "$GITHUB_ENV"
               exit 0
             fi
+            echo "Tentativa: $(sed -E 's#://[^@]*@#://***@#' /tmp/erro | head -2)"
           done
           echo "::error::Não consegui conectar ao banco. Confira a senha no segredo SUPABASE_DB_URL e use o endereço de Connect > Session pooler."
           exit 1
