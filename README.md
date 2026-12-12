@@ -185,11 +185,16 @@ profissional com CREF ativo marcado como RT em Admin > Profissionais.
 
 ### Projeto Supabase na nuvem
 
-1. Crie um projeto na região São Paulo.
-2. `npx supabase link --project-ref <ref>` e `npx supabase db push`.
-3. Em Settings > API, adicione `core` em "Exposed schemas".
-4. Em Authentication > URL Configuration, cadastre a URL do app e `<url>/auth/callback`.
-5. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+1. Crie um projeto na região São Paulo e guarde a senha do banco.
+2. Em GitHub > Settings > Secrets and variables > Actions, crie o segredo `SUPABASE_DB_URL` com a string do botão Connect > Session pooler (com a senha no lugar de `[YOUR-PASSWORD]`).
+3. Rode a ação "Publicar banco" (aba Actions). Ela aplica as migrações que faltam e, na primeira vez, os dados iniciais. Também roda sozinha a cada mudança em `supabase/` na `main`. Para tornar administradora a primeira conta criada no app, rode de novo marcando "promover_primeiro_admin".
+4. Em Settings > Data API, inclua `core`, `saude`, `treino`, `engajamento` e `loja` em "Exposed schemas".
+5. Em Authentication > URL Configuration, cadastre a URL do app como Site URL e `<url>/auth/callback` em Redirect URLs.
+6. Para login por SMS, configure um provedor de SMS em Authentication > Providers > Phone.
+
+### Publicar o app (Vercel)
+
+Importe o repositório na Vercel com Root Directory `apps/web` e as variáveis `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (chave publishable) e `SUPABASE_SERVICE_ROLE_KEY` (chave secret). As do Asaas, push e `CRON_SECRET` são opcionais.
 
 ## Testes
 
