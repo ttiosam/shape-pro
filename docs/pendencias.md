@@ -26,3 +26,5 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Confirmar o desconto de membro (sugestão: Evolução 5%, Performance 10%).
 - [ ] Validar pontos, teto e custo de referência da coin após 2 ou 3 meses de uso.
 - [ ] Identidade visual (logo, cores, fontes) para a etapa de acabamento.
+- [ ] Substituir as perguntas do PAR-Q (hoje minuta própria) pelo texto licenciado do PAR-Q+ ou por questionário revisado pelo RT.
+- [ ] Criar o bucket privado `saude` no projeto da nuvem caso a migração de storage não rode (ela verifica se o schema storage existe).

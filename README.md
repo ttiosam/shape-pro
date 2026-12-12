@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 e 1 concluídas
+## Estado atual: etapas 0, 1 e 2 concluídas
 
 ### Etapa 0: fundação
 
@@ -48,6 +48,15 @@ O seed `supabase/seed_protocolos.sql` é gerado a partir do catálogo em TypeScr
 ```bash
 pnpm --filter @shape/protocolos gerar-seed
 ```
+
+### Etapa 2: anamnese e sessão guiada (blocos 1 a 4)
+
+- Modelos de anamnese (PAR-Q em minuta e anamnese padrão) como dados, enviados pelo profissional e respondidos pelo aluno em `/app/anamneses`, com orientações de preparo.
+- Área do profissional em `/pro`: alunos vinculados, envio e revisão de anamnese, nova avaliação a partir de uma bateria.
+- Sessão guiada em `/pro/avaliacoes/[id]`: blocos 1 a 4 (anamnese e dor, medidas, pressão e frequência, composição corporal com vários protocolos lado a lado). Lados, tentativas, mediana de dobras, confirmação de valor fora da faixa.
+- Travas de segurança no banco: PAR-Q com "sim", dor no peito ou pressão elevada abrem alerta e bloqueiam testes máximos até liberação médica registrada (com documento no bucket privado `saude`). Interrupção de teste com motivo.
+- Assinatura com nome e CREF trava a avaliação; correção cria nova versão com motivo e mantém a anterior.
+- Dados pessoais de saúde só passam por funções do banco que checam vínculo e registram cada acesso.
 
 ## Estrutura
 

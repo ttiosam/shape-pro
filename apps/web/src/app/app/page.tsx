@@ -46,6 +46,16 @@ export default async function MinhaArea({
 
       <h2>Atalhos</h2>
       <div className="linha">
+        {usuario.papel === "cliente" && (
+          <Link className="botao" href="/app/anamneses">
+            Minhas anamneses
+          </Link>
+        )}
+        {usuario.papel === "profissional" && (
+          <Link className="botao" href="/pro">
+            Meus alunos e avaliações
+          </Link>
+        )}
         <Link className="botao secundario" href="/app/privacidade">
           Privacidade e consentimentos
         </Link>

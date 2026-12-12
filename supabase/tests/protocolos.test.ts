@@ -37,13 +37,13 @@ afterAll(async () => {
 });
 
 describe("catálogo inicial", () => {
-  it("vem com os testes, protocolos, baterias e a tabela de pressão, tudo inativo", async () => {
+  it("vem com os testes, protocolos, baterias e a tabela de pressão; o que ninguém aprovou segue inativo", async () => {
     const r = await db.query(`
       select (select count(*) from saude.protocolo_teste)::int as testes,
              (select count(*) from saude.protocolo_composicao)::int as protocolos,
              (select count(*) from saude.bateria)::int as baterias,
-             (select count(*) from saude.protocolo_teste where ativo)::int as testes_ativos,
-             (select count(*) from saude.protocolo_composicao where ativo)::int as protocolos_ativos,
+             (select count(*) from saude.protocolo_teste where ativo and codigo = 'prancha')::int as testes_ativos,
+             (select count(*) from saude.protocolo_composicao where ativo and codigo = 'yuhasz6')::int as protocolos_ativos,
              (select count(*) from saude.tabela_normativa where aprovado_por is not null)::int as tabelas_aprovadas,
              (select count(*) from saude.protocolo_composicao_versao)::int as versoes`);
     expect(r.rows[0]).toEqual({

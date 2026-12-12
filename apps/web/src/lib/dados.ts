@@ -108,3 +108,4 @@ export async function exigirGestorCatalogo(): Promise<{ usuario: Usuario; rt: bo
   if (usuario.papel !== "admin" && !rt) redirect("/app?erro=sem-permissao");
   return { usuario, rt };
 }
+
