@@ -74,3 +74,10 @@ insert into saude.anamnese_modelo (codigo, nome, tipo, perguntas) values
   {"codigo":"parq_supervisao","texto":"Algum médico já disse que você só deve fazer atividade física com supervisão médica?","tipo":"sim_nao","obrigatoria":true,"parq":true,"secao":"PAR-Q (minuta)"},
   {"codigo":"termo_avaliacao","texto":"Concordo em realizar a avaliação física e sei que posso interromper qualquer teste a qualquer momento.","tipo":"sim_nao","obrigatoria":true,"secao":"Termo"}
 ]'::jsonb);
+
+-- Recompensas de exemplo (fictícias; o admin ajusta). Custo de referência:
+-- 1 coin = R$ 0,05, então 300 coins = R$ 15,00.
+insert into loja.recompensa (nome, descricao, tipo, valor, custo_coins, estoque, validade_cupom_dias) values
+  ('R$ 15 de desconto em suplementos', 'Vale em uma compra de qualquer valor na loja.', 'valor_fixo', 1500, 300, null, 30),
+  ('Coqueteleira SHAPE', 'Retirada na loja.', 'brinde', null, 400, 50, 30),
+  ('Pré-venda de lançamentos', 'Acesso aos lançamentos antes da venda aberta.', 'acesso_antecipado', null, 150, null, 60);

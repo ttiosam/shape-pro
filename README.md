@@ -127,6 +127,17 @@ $$);
 2. Em Integrações > Webhooks, cadastre `https://SEU-DOMINIO/api/pagamentos/asaas`, com um token de autenticação, e marque os eventos de cobrança e de assinatura.
 3. Preencha `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_AMBIENTE` e `SUPABASE_SERVICE_ROLE_KEY`.
 
+### Etapa 8: gamificação e loja
+
+- XP (define o nível: Iniciante, Consistente, Performance, Elite; nunca vence) e Shape Coins (trocadas por recompensas; valem 12 meses, teto de 300 por mês, indicação fora do teto). Os dois ficam em extratos que só aceitam inserção; o saldo é a soma do extrato e correções são estornos.
+- Pontos automáticos só por constância: treino concluído (1 por dia, com pelo menos 15 minutos e lançado até 3 dias depois), semana com a meta de treinos, avaliação inicial, reavaliação no prazo (até 7 dias depois da data prevista), desafio concluído e indicação que virou assinante. Nenhum resultado corporal ou dado médico pontua, e só clientes pontuam.
+- Antifraude: limite diário por ação, chave única por evento (o mesmo treino ou dia não pontua duas vezes), revisão em `/admin/gamificacao` (clientes no teto, com muitos treinos curtos ou muitos resgates), estorno de lançamento com motivo e bloqueio de pontuação, tudo no log de auditoria.
+- `/app/conquistas`: nível e progresso, saldo, coins a vencer em 30 dias, uso do teto do mês, tabela de pontos, desafios, código de indicação e extrato.
+- `/app/loja`: catálogo, resgate (exige plano ativo), cupons de uso único com QR e código, cancelamento com devolução dos coins, e cartão de membro com QR para o preço de membro.
+- `/atendente`: o caixa digita o código ou lê o QR pela câmera, vê primeiro nome, plano, desconto de membro e a recompensa, e dá baixa no cupom. Cada consulta fica no log; nenhum dado de saúde aparece.
+- `/admin/gamificacao`: regras gerais e pontos por ação, desafios, recompensas (com custo de referência em reais), lojas e atendentes, coins emitidos, resgatados e vencidos por mês.
+- Tarefa diária `engajamento.expirar_coins()` (pg_cron): lança o vencimento, avisa quem tem coins vencendo em 30 dias e vence cupons.
+
 ## Estrutura
 
 ```
