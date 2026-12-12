@@ -49,12 +49,15 @@ export default async function Aluno({
   const aluno = ((alunos ?? []) as Aluno[]).find((a) => a.aluno_id === id);
   if (!aluno) redirect("/pro");
 
-  const [avaliacoes, envios, modelos, baterias] = await Promise.all([
+  const [avaliacoes, envios, modelos, baterias, online, proxima] = await Promise.all([
     aluno.consentimento_saude ? db.rpc("listar_avaliacoes", { p_aluno: id }) : Promise.resolve({ data: [] }),
     aluno.consentimento_saude ? db.rpc("listar_anamneses", { p_aluno: id }) : Promise.resolve({ data: [] }),
     db.from("anamnese_modelo").select("id, nome, tipo").eq("arquivado", false).order("nome"),
     db.from("bateria").select("codigo, nome").eq("ativa", true).order("nome"),
+    aluno.consentimento_saude ? db.rpc("listar_avaliacoes_online", { p_aluno: id }) : Promise.resolve({ data: [] }),
+    aluno.consentimento_saude ? db.rpc("proxima_reavaliacao", { p_aluno: id }) : Promise.resolve({ data: null }),
   ]);
+  const pedidosOnline = (online.data ?? []) as { id: string; status: string; enviada_em: string; respondida_em: string | null; avaliacao_id: string | null }[];
   const ultimoEnvio = ((envios.data ?? []) as Envio[]).find((e) => e.status !== "enviada");
 
   async function enviarAnamnese(form: FormData) {
@@ -71,11 +74,27 @@ export default async function Aluno({
     const { data, error } = await (await saude()).rpc("criar_avaliacao", {
       p_aluno: id,
       p_bateria: bateria,
-      p_origem: "presencial",
+      p_origem: bloco === "10" ? "personalizada" : "presencial",
       p_anamnese_envio: envio,
     });
     if (error) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(error.message)}`);
     redirect(`/pro/avaliacoes/${data}?bloco=${bloco}`);
+  }
+
+  async function pedirOnline(form: FormData) {
+    "use server";
+    const { error } = await (await saude()).rpc("enviar_avaliacao_online", {
+      p_aluno: id,
+      p_instrucoes: String(form.get("instrucoes") ?? ""),
+    });
+    redirect(`/pro/alunos/${id}?${error ? `erro=${encodeURIComponent(error.message)}` : "ok=Avaliação online enviada ao aluno."}`);
+  }
+
+  async function converterOnline(form: FormData) {
+    "use server";
+    const { data, error } = await (await saude()).rpc("converter_avaliacao_online", { p_id: String(form.get("online")) });
+    if (error) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(error.message)}`);
+    redirect(`/pro/avaliacoes/${data}?bloco=3`);
   }
 
   return (
@@ -84,6 +103,16 @@ export default async function Aluno({
       <p className="suave">
         {aluno.idade} anos · {aluno.sexo}
       </p>
+      {proxima.data && (
+        <p>
+          Próxima reavaliação: <strong>{new Date(`${proxima.data}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
+        </p>
+      )}
+      {aluno.consentimento_saude && (
+        <p>
+          <Link href={`/pro/alunos/${id}/evolucao`}>Ver evolução e antes e depois</Link>
+        </p>
+      )}
       {erro && <p className="erro" role="alert">{erro}</p>}
       {ok && <p className="aviso">{ok}</p>}
       {!aluno.consentimento_saude ? (
@@ -128,8 +157,38 @@ export default async function Aluno({
                   {t.nome}
                 </button>
               ))}
+              <button name="bloco" value="10" className="secundario">
+                Personalizada
+              </button>
             </div>
           </form>
+
+          <h2>Avaliação online</h2>
+          <form action={pedirOnline} className="linha">
+            <input name="instrucoes" placeholder="Instruções para o aluno (opcional)" style={{ flex: 1, minWidth: 240 }} />
+            <button className="secundario">Pedir medidas e fotos pelo app</button>
+          </form>
+          {pedidosOnline.length > 0 && (
+            <table>
+              <tbody>
+                {pedidosOnline.map((o) => (
+                  <tr key={o.id}>
+                    <td>pedida em {new Date(o.enviada_em).toLocaleDateString("pt-BR")}</td>
+                    <td>{o.status}</td>
+                    <td>
+                      {o.status === "respondida" && (
+                        <form action={converterOnline}>
+                          <input type="hidden" name="online" value={o.id} />
+                          <button>Revisar e converter em avaliação</button>
+                        </form>
+                      )}
+                      {o.avaliacao_id && <Link href={`/pro/avaliacoes/${o.avaliacao_id}`}>Abrir avaliação</Link>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
           <h2>Anamneses</h2>
           <form action={enviarAnamnese} className="linha">
@@ -179,6 +238,12 @@ export default async function Aluno({
                   <td>{a.status}</td>
                   <td>
                     <Link href={`/pro/avaliacoes/${a.id}`}>{a.status === "rascunho" ? "Continuar" : "Abrir"}</Link>
+                    {a.status === "assinada" && (
+                      <>
+                        {" · "}
+                        <Link href={`/app/avaliacoes/${a.id}`}>Resultado e PDF</Link>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

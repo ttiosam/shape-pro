@@ -37,9 +37,12 @@ import {
   removerFoto,
   salvarAnamnese,
   salvarConfigComposicao,
+  salvarPersonalizado,
   salvarPostural,
   salvarTeste,
+  usarModelo,
 } from "./acoes";
+import { Fechamento, type Anexo } from "./Fechamento";
 import { BlocoPostural, type FotoAvaliacao, type FotoPendente, type Postural } from "./BlocoPostural";
 import { Cronometro } from "./Cronometro";
 import { enviarFoto } from "./fotos";
@@ -50,6 +53,7 @@ const EXECUTORES: Record<string, Executor> = {
   salvarAnamnese: salvarAnamnese as Executor,
   salvarConfigComposicao: salvarConfigComposicao as Executor,
   salvarPostural: salvarPostural as Executor,
+  salvarPersonalizado: salvarPersonalizado as Executor,
   interromperTeste: interromperTeste as Executor,
   enviarFoto: enviarFoto as Executor,
 };
@@ -81,6 +85,9 @@ export interface AvaliacaoSessao {
   postural: Postural;
   fotos: FotoAvaliacao[];
   consentimento_fotos: boolean;
+  anexos: Anexo[];
+  intervalo_reavaliacao_dias: number;
+  modelo_personalizado: { id: string; nome: string; campos: CampoTeste[] } | null;
 }
 
 const NOMES_MOTIVO: Record<string, string> = {
@@ -92,7 +99,7 @@ const NOMES_MOTIVO: Record<string, string> = {
 const fmt = (v: number | null | undefined, casas = 1) =>
   v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: casas, minimumFractionDigits: casas });
 
-const BLOCOS_DISPONIVEIS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const BLOCOS_DISPONIVEIS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
 export function Sessao(props: {
   avaliacao: AvaliacaoSessao;
@@ -102,6 +109,7 @@ export function Sessao(props: {
   anamneseEnviada: { respostas: Record<string, string>; parq_algum_sim: boolean | null } | null;
   respostasAnteriores: RespostaBanco[];
   blocoInicial: number;
+  modelos: { id: string; nome: string }[];
 }) {
   const { avaliacao: a } = props;
   const router = useRouter();
@@ -191,6 +199,7 @@ export function Sessao(props: {
           ? respostasDoTeste(props.respostasAnteriores, t.codigo).filter((r) => r.campo === "estatura")
           : [];
     }
+    m.personalizado = respostasDoTeste(a.respostas, "personalizado");
     return m;
   });
 
@@ -282,6 +291,10 @@ export function Sessao(props: {
             {feitos.includes(b.numero) ? " ✓" : ""}
           </button>
         ))}
+        <button type="button" className={bloco === 10 ? "" : "secundario"} onClick={() => irPara(10)}>
+          Personalizada{a.modelo_personalizado ? `: ${a.modelo_personalizado.nome}` : ""}
+          {feitos.includes(10) ? " ✓" : ""}
+        </button>
       </nav>
 
       {mensagem && (
@@ -372,11 +385,65 @@ export function Sessao(props: {
           />
         )}
 
-        {testesPorBloco(bloco).length === 0 && bloco !== 1 && bloco !== 5 && (
+        {bloco === 10 && (
+          <section className="cartao" style={{ marginBottom: 16 }}>
+            <h2>Avaliação personalizada</h2>
+            <div className="linha">
+              <select
+                aria-label="Modelo personalizado"
+                defaultValue={a.modelo_personalizado?.id ?? ""}
+                onChange={(e) => iniciar(async () => aposSalvar(await usarModelo(a.id, e.target.value || null), 10))}
+              >
+                <option value="">Sem modelo</option>
+                {props.modelos.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
+              <a href="/pro/modelos">Criar ou editar modelos</a>
+            </div>
+            {props.modelos.length === 0 && <p className="suave">Você ainda não tem modelos. Crie um em Modelos de avaliação personalizada.</p>}
+          </section>
+        )}
+        {bloco === 10 && a.modelo_personalizado && (
+          <FormTeste
+            key={`personalizado-${a.modelo_personalizado.id}-${restaurado.versao}`}
+            avaliacaoId={a.id}
+            teste={{
+              codigo: "personalizado",
+              nome: a.modelo_personalizado.nome,
+              bloco: 10,
+              objetivo: "",
+              instrucoes: "Campos definidos no modelo personalizado.",
+              materiais: "",
+              campos: a.modelo_personalizado.campos,
+              derivadas: [],
+              maximo: false,
+              exige_experiencia: false,
+              borg_ao_final: false,
+              versao: 1,
+            }}
+            respostas={respostas.personalizado ?? []}
+            onChange={(r) => setRespostas((m) => ({ ...m, personalizado: r }))}
+            onSalvar={() => executar("salvarPersonalizado", [a.id, respostas.personalizado ?? []], 10)}
+            onInterromper={(motivo, obs) => executar("interromperTeste", [a.id, "personalizado", motivo, obs], 10)}
+            cronometro
+          />
+        )}
+
+        {testesPorBloco(bloco).length === 0 && bloco !== 1 && bloco !== 5 && bloco !== 10 && (
           <p className="suave">Nenhum teste deste bloco foi aprovado pelo responsável técnico ainda.</p>
         )}
       </fieldset>
 
+      <Fechamento
+        avaliacaoId={a.id}
+        alunoId={a.aluno_id}
+        intervalo={a.intervalo_reavaliacao_dias ?? 90}
+        anexos={a.anexos ?? []}
+        editavel={editavel && online}
+      />
       <Rodape avaliacao={a} pendente={pendente} naFila={naFila} online={online} iniciar={iniciar} setMensagem={setMensagem} />
     </>
   );
@@ -1024,6 +1091,11 @@ function Rodape({
   }
   return (
     <section className="cartao" style={{ marginTop: 24 }}>
+      <p>
+        <a className="botao" href={`/app/avaliacoes/${a.id}`}>
+          Ver resultado e PDF
+        </a>
+      </p>
       <p>
         Assinada por {a.assinatura_nome} · CREF {a.assinatura_cref} · {a.assinada_em ? new Date(a.assinada_em).toLocaleString("pt-BR") : ""}
       </p>

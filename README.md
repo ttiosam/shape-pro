@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 3 concluídas
+## Estado atual: etapas 0 a 4 concluídas
 
 ### Etapa 0: fundação
 
@@ -66,6 +66,18 @@ pnpm --filter @shape/protocolos gerar-seed
 - Borg (0 a 10) ao final dos testes de esforço; diferença entre lados D/E nos testes bilaterais.
 - Zonas de treino por Karvonen com a FC de repouso do bloco 2 e a FC máxima medida ou estimada por Tanaka.
 - Offline: sem internet, cada alteração vai para uma fila no aparelho (IndexedDB) e é enviada na ordem quando a conexão volta. Fotos também. A página da avaliação fica guardada pelo service worker para reabrir sem internet; o cache é apagado ao sair da conta. Assinar exige internet e fila vazia.
+
+### Etapa 4: resultados, PDF e evolução
+
+- Resumo da avaliação por bloco, com melhor tentativa por lado, Borg, composição por protocolo lado a lado, zonas de Karvonen, achados posturais e a lista de referências de toda fórmula e tabela usada. Classificação só com tabela normativa aprovada pelo RT.
+- PDF gerado no servidor (`/app/avaliacoes/[id]/pdf`), com registro de exportação no log de acesso.
+- Link de compartilhamento temporário (1 hora a 7 dias, cancelável, com contagem de acessos), com atalho para WhatsApp e e-mail. O link mostra resultados e medidas, sem fotos, anexos ou anamnese.
+- Evolução: um gráfico por indicador (massa, IMC, % de gordura por protocolo, perímetros, testes) e antes e depois das fotos com controle deslizante.
+- Reavaliação: intervalo definido na avaliação (padrão 90 dias); a data da próxima aparece para o aluno e o profissional.
+- Anexos (laudo de VO2 e exames) na avaliação, travados na assinatura e copiados nas correções.
+- Avaliação personalizada (A.9): o profissional cria modelos de campos e usa na sessão; o modelo fica copiado na avaliação.
+- Avaliação online (A.11): o profissional pede, o aluno envia massa, perímetros e fotos pelo app, o profissional converte em avaliação, revisa e assina.
+- Telas do aluno: Minhas avaliações, resultado, PDF, compartilhamento e Minha evolução.
 
 ## Estrutura
 

@@ -31,3 +31,6 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Revisar com o RT a lista de achados posturais sugeridos e a regra de 10% de diferença entre lados.
 - [ ] Anexar o laudo do VO2 de ergoespirometria (fica para a etapa 4, junto com anexos).
 - [ ] Dados guardados no aparelho enquanto offline ficam no navegador do profissional até sincronizar; orientar o uso de aparelho com bloqueio de tela.
+- [ ] Revisão jurídica do compartilhamento por link (dados de saúde fora do app) e do texto que acompanha o link.
+- [ ] Layout do PDF com a identidade visual (hoje tema neutro).
+- [ ] Definir com o RT o intervalo padrão de reavaliação por plano (hoje 90 dias para todos).

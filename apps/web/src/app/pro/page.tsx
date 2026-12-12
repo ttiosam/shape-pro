@@ -18,7 +18,12 @@ export default async function MeusAlunos() {
   const alunos = (data ?? []) as Aluno[];
   return (
     <main>
-      <h1>Meus alunos</h1>
+      <div className="linha" style={{ justifyContent: "space-between" }}>
+        <h1>Meus alunos</h1>
+        <Link className="botao secundario" href="/pro/modelos">
+          Modelos de avaliação personalizada
+        </Link>
+      </div>
       {error && <p className="erro">{error.message}</p>}
       {alunos.length === 0 && <p className="suave">Nenhum aluno vinculado. O vínculo é feito pela SHAPE no painel do admin.</p>}
       <table>

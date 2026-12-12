@@ -10,6 +10,7 @@
   --cor-destaque-texto: #0e0f11;
   --cor-alerta: #ffb020;
   --cor-erro: #ff5c5c;
+  --cor-serie-1: #84aa10; /* série de gráfico (validada para o fundo escuro) */
   --raio: 10px;
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -82,3 +83,19 @@ th { color: var(--cor-texto-suave); font-weight: 600; }
   border: 1px solid var(--cor-borda); font-size: 0.8rem;
 }
 .linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Gráficos e resultados */
+.grafico figcaption { display: flex; gap: 6px; align-items: baseline; margin-bottom: 4px; }
+.dica-grafico {
+  background: var(--cor-fundo); border: 1px solid var(--cor-borda); border-radius: 8px;
+  padding: 6px 8px; font-size: 0.85rem; pointer-events: none; white-space: nowrap;
+}
+.graficos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.antes-depois { position: relative; overflow: hidden; border-radius: var(--raio); touch-action: pan-y; user-select: none; }
+.antes-depois img { display: block; width: 100%; }
+.antes-depois .depois { position: absolute; inset: 0; }
+.antes-depois .depois img { height: 100%; object-fit: cover; }
+.antes-depois .divisa { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cor-destaque); }
+@media print {
+  .topo, .nao-imprimir { display: none !important; }
+}
