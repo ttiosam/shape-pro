@@ -41,8 +41,8 @@ export default async function MinhaArea({
             </p>
           ) : (
             <p>
-              Você ainda não tem um plano ativo. Agende sua avaliação física na loja SHAPE para
-              começar.
+              Você ainda não tem um plano ativo. Comece pela avaliação física na loja SHAPE ou{" "}
+              <Link href="/app/planos">veja os planos</Link>.
             </p>
           )}
         </section>
@@ -65,9 +65,29 @@ export default async function MinhaArea({
             Mensagens
           </Link>
         )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/conquistas">
+            Conquistas
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/loja">
+            Loja e cartão de membro
+          </Link>
+        )}
+        {usuario.papel === "atendente" && (
+          <Link className="botao" href="/atendente">
+            Caixa: cupons e cartão de membro
+          </Link>
+        )}
         {usuario.papel === "nutricionista" && (
           <Link className="botao" href="/nutri">
             Meus pacientes
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
+          <Link className="botao secundario" href="/app/pagamentos">
+            Plano e pagamentos
           </Link>
         )}
         <Link className="botao secundario" href="/app/notificacoes">

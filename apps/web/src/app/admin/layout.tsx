@@ -6,10 +6,16 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
   return (
     <>
       <nav className="topo linha" aria-label="Administração">
+        <Link href="/admin">Painel</Link>
         <Link href="/admin/usuarios">Usuários e assinaturas</Link>
         <Link href="/admin/profissionais">Profissionais</Link>
         <Link href="/admin/planos">Planos</Link>
         <Link href="/admin/acompanhamento">Acompanhamento</Link>
+        <Link href="/admin/gamificacao">Gamificação e loja</Link>
+        <Link href="/atendente">Caixa</Link>
+        <Link href="/admin/simulador">Simulador</Link>
+        <Link href="/admin/auditoria">Auditoria</Link>
+        <Link href="/admin/lgpd">LGPD</Link>
         <Link href="/tecnico/protocolos">Protocolos</Link>
       </nav>
       {children}

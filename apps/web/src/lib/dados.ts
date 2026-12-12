@@ -85,6 +85,9 @@ export interface PlanoAtivo {
   inclui_chat: boolean;
   inclui_teleconsulta: boolean;
   desconto_membro_pct: number;
+  periodicidade: "avulsa" | "mensal" | "anual";
+  origem: "manual" | "gateway";
+  renovacao_cancelada_em: string | null;
 }
 
 export async function planoAtivo(): Promise<PlanoAtivo | null> {
@@ -122,4 +125,8 @@ export function urlMidia(path: string | null | undefined): string | null {
 
 export async function engajamento() {
   return (await supabaseServidor()).schema("engajamento");
+}
+
+export async function loja() {
+  return (await supabaseServidor()).schema("loja");
 }
