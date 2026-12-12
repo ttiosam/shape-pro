@@ -30,7 +30,7 @@ export default async function setup() {
       throw new Error(`Falha ao aplicar ${arquivo}: ${(e as Error).message}`);
     }
   }
-  for (const seed of ["seed.sql", "seed_protocolos.sql"]) {
+  for (const seed of ["seed.sql", "seed_protocolos.sql", "seed_treino.sql"]) {
     await db.query(readFileSync(join(raizSupabase, seed), "utf8"));
   }
   await db.end();

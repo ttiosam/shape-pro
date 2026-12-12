@@ -1,0 +1,99 @@
+name: Publicar banco
+
+# Aplica no Supabase da nuvem as migrações ainda não aplicadas e, na primeira
+# vez, os dados iniciais (planos, documentos, protocolos, exercícios).
+# Precisa do segredo SUPABASE_DB_URL (Supabase > Connect > Session pooler,
+# com a senha do banco no lugar de [YOUR-PASSWORD]).
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**", "supabase/seed*.sql", ".github/workflows/publicar-banco.yml"]
+  workflow_dispatch:
+    inputs:
+      promover_primeiro_admin:
+        description: "Tornar administradora a primeira conta criada no app (só se ainda não houver admin)"
+        type: boolean
+        default: false
+
+concurrency: publicar-banco
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir o segredo
+        id: segredo
+        run: |
+          if [ -z "$DB" ]; then
+            echo "::notice::Banco não publicado: falta o segredo SUPABASE_DB_URL (Settings > Secrets and variables > Actions)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if echo "$DB" | grep -q 'YOUR-PASSWORD'; then
+            echo "::error::Troque [YOUR-PASSWORD] pela senha do banco no segredo SUPABASE_DB_URL."
+            exit 1
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar o cliente do Postgres
+        if: steps.segredo.outputs.ok == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null
+
+      - name: Ativar tarefas agendadas (pg_cron)
+        if: steps.segredo.outputs.ok == 'true'
+        run: psql "$DB" -v ON_ERROR_STOP=1 -c "create extension if not exists pg_cron;" || echo "::warning::Ative a extensão pg_cron em Database > Extensions."
+
+      - name: Aplicar migrações
+        if: steps.segredo.outputs.ok == 'true'
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "
+            create schema if not exists supabase_migrations;
+            create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);"
+          for f in supabase/migrations/*.sql; do
+            base=$(basename "$f" .sql)
+            versao=${base%%_*}
+            nome=${base#*_}
+            ja=$(psql "$DB" -tAc "select 1 from supabase_migrations.schema_migrations where version = '$versao'")
+            if [ "$ja" = "1" ]; then
+              echo "já aplicada: $base"
+              continue
+            fi
+            echo "aplicando: $base"
+            { cat "$f"; echo; echo "insert into supabase_migrations.schema_migrations (version, name) values ('$versao', '$nome');"; } \
+              | psql "$DB" -v ON_ERROR_STOP=1 -q --single-transaction -f -
+          done
+
+      - name: Dados iniciais (só na primeira vez)
+        if: steps.segredo.outputs.ok == 'true'
+        run: |
+          tem=$(psql "$DB" -tAc "select count(*) from core.plano")
+          if [ "$tem" = "0" ]; then
+            for s in seed.sql seed_protocolos.sql seed_treino.sql; do
+              echo "carregando: $s"
+              psql "$DB" -v ON_ERROR_STOP=1 -q --single-transaction -f "supabase/$s"
+            done
+          else
+            echo "Dados iniciais já carregados."
+          fi
+
+      - name: Primeiro administrador
+        if: ${{ steps.segredo.outputs.ok == 'true' && inputs.promover_primeiro_admin }}
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -tAc "
+            with alvo as (
+              select id from core.usuario
+               where not exists (select 1 from core.usuario where papel = 'admin')
+               order by criado_em limit 1)
+            update core.usuario u set papel = 'admin' from alvo where u.id = alvo.id returning 'Conta promovida a administradora.';"
+
+      - name: Resumo
+        if: steps.segredo.outputs.ok == 'true'
+        run: |
+          psql "$DB" -tAc "select 'Migrações aplicadas: ' || count(*) from supabase_migrations.schema_migrations"
+          psql "$DB" -tAc "select 'Planos: ' || string_agg(nome, ', ' order by ordem) from core.plano"
+          psql "$DB" -tAc "select 'Contas: ' || count(*) || ', administradores: ' || count(*) filter (where papel = 'admin') from core.usuario"
