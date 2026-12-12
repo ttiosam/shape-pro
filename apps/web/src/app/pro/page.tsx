@@ -20,9 +20,14 @@ export default async function MeusAlunos() {
     <main>
       <div className="linha" style={{ justifyContent: "space-between" }}>
         <h1>Meus alunos</h1>
-        <Link className="botao secundario" href="/pro/modelos">
-          Modelos de avaliação personalizada
-        </Link>
+        <div className="linha">
+          <Link className="botao secundario" href="/pro/exercicios">
+            Biblioteca de exercícios
+          </Link>
+          <Link className="botao secundario" href="/pro/modelos">
+            Modelos de avaliação personalizada
+          </Link>
+        </div>
       </div>
       {error && <p className="erro">{error.message}</p>}
       {alunos.length === 0 && <p className="suave">Nenhum aluno vinculado. O vínculo é feito pela SHAPE no painel do admin.</p>}

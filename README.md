@@ -4,7 +4,7 @@ App da SHAPE Suplementos para avaliação física, treino prescrito por profissi
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:
 https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
-## Estado atual: etapas 0 a 4 concluídas
+## Estado atual: etapas 0 a 5 concluídas
 
 ### Etapa 0: fundação
 
@@ -79,6 +79,15 @@ pnpm --filter @shape/protocolos gerar-seed
 - Avaliação online (A.11): o profissional pede, o aluno envia massa, perímetros e fotos pelo app, o profissional converte em avaliação, revisa e assina.
 - Telas do aluno: Minhas avaliações, resultado, PDF, compartilhamento e Minha evolução.
 
+### Etapa 5: treino
+
+- Biblioteca de exercícios (`/pro/exercicios`): 41 exercícios genéricos de exemplo (`supabase/seed_treino.sql`), mais os criados pelo profissional com imagem ou vídeo próprio (bucket `exercicios`). O profissional pode compartilhar o seu com a equipe.
+- Métodos de série como dados (normal, bi-set, tri-set, drop-set, rest-pause, pirâmides e outros), sem texto fixo no código.
+- Editor de programa (`/pro/programas/[id]`): treinos A, B, C com dias da semana, exercício alternativo, método, agrupamento em bi-set e tri-set, séries, repetições (faixa, tempo ou até a falha), carga, descanso e cadência; planilha aeróbica com distância, tempo e pace (calcula o que faltar) e zona.
+- Publicar grava nome e CREF do profissional no programa e o trava; para mudar, cria-se uma nova versão. O programa publicado anterior é arquivado.
+- Modelos de treino (sem cargas, que são individuais) e cópia de programa para outro aluno.
+- Aluno (`/app/treino`): programa com CREF, treino sugerido para o dia, plano aeróbico e histórico. A execução (`/app/treino/[id]`) registra repetições e carga por série, sugere a última carga usada, troca para o alternativo, conta o descanso com som e vibração e funciona sem internet (fila no aparelho, enviada quando a conexão volta).
+
 ## Estrutura
 
 ```
@@ -86,6 +95,7 @@ apps/web               App Next.js (cliente, profissional, atendente, admin)
 packages/protocolos    Motor de cálculo da avaliação física (etapa 1)
 supabase/migrations    Migrações SQL (tabelas, funções, políticas de acesso)
 supabase/seed.sql      Dados FICTÍCIOS de exemplo (planos, lojas, minutas legais)
+supabase/seed_treino.sql  Métodos de série e exercícios genéricos de exemplo
 supabase/tests         Testes do banco: migrações, RLS e regras de negócio
 docs/pendencias.md     Decisões e revisões que dependem da SHAPE ou do jurídico
 ```

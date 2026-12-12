@@ -99,3 +99,15 @@ th { color: var(--cor-texto-suave); font-weight: 600; }
 @media print {
   .topo, .nao-imprimir { display: none !important; }
 }
+
+/* Treino do aluno */
+.lista-treino { padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.midia-exercicio { width: 100%; max-width: 420px; border-radius: 8px; display: block; margin: 8px 0; }
+.exercicio-execucao { margin-bottom: 16px; }
+.series input { width: 5.5em; }
+.series tr.feita td { color: var(--cor-texto-suave); }
+.descanso {
+  position: sticky; bottom: 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-radius: var(--raio); background: var(--cor-superficie); border: 1px solid var(--cor-destaque);
+  font-size: 1.15rem; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}

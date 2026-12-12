@@ -47,6 +47,11 @@ export default async function MinhaArea({
       <h2>Atalhos</h2>
       <div className="linha">
         {usuario.papel === "cliente" && (
+          <Link className="botao" href="/app/treino">
+            Meu treino
+          </Link>
+        )}
+        {usuario.papel === "cliente" && (
           <Link className="botao" href="/app/anamneses">
             Minhas anamneses
           </Link>

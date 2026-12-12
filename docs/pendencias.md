@@ -34,3 +34,6 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Revisão jurídica do compartilhamento por link (dados de saúde fora do app) e do texto que acompanha o link.
 - [ ] Layout do PDF com a identidade visual (hoje tema neutro).
 - [ ] Definir com o RT o intervalo padrão de reavaliação por plano (hoje 90 dias para todos).
+- [ ] Gravar a mídia própria da SHAPE (imagem ou vídeo) para os 41 exercícios genéricos da biblioteca; hoje estão sem mídia.
+- [ ] Revisão do RT nos nomes, descrições e instruções dos métodos de série e dos exercícios de exemplo.
+- [ ] Pontos por treino concluído e sequência semanal entram na etapa 8 (gamificação), ligados a `saude.execucao_treino`, sem pontos por carga ou resultado corporal.

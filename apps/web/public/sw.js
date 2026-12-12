@@ -1,13 +1,14 @@
 /*
  * Service worker do SHAPE PRO.
  * - Arquivos estáticos do app (/_next/static): cache primeiro.
- * - Páginas da sessão de avaliação (/pro/avaliacoes/...): rede primeiro, com
+ * - Páginas da sessão de avaliação (/pro/avaliacoes/...) e do treino do aluno
+ *   (/app/treino...): rede primeiro, com
  *   cópia local para reabrir a sessão sem internet.
  * - Ao sair da conta, as páginas guardadas são apagadas.
  * Nada é guardado de outras páginas nem de chamadas ao banco.
  */
 const ESTATICOS = "shape-estaticos-v1";
-const PAGINAS = "shape-paginas-v1";
+const PAGINAS = "shape-paginas-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -47,7 +48,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  if (req.mode === "navigate" && url.pathname.startsWith("/pro/avaliacoes/")) {
+  if (req.mode === "navigate" && (url.pathname.startsWith("/pro/avaliacoes/") || url.pathname.startsWith("/app/treino"))) {
     e.respondWith(
       fetch(req)
         .then((resp) => {

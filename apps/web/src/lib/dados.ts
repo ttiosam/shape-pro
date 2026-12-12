@@ -109,3 +109,13 @@ export async function exigirGestorCatalogo(): Promise<{ usuario: Usuario; rt: bo
   return { usuario, rt };
 }
 
+
+export async function treinoCatalogo() {
+  return (await supabaseServidor()).schema("treino");
+}
+
+/** URL pública da mídia de um exercício (bucket público "exercicios"). */
+export function urlMidia(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/exercicios/${path}`;
+}
