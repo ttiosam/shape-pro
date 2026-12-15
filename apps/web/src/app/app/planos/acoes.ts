@@ -41,7 +41,7 @@ export async function iniciarCheckout(form: FormData) {
       cliente,
       valorCentavos: p.valor_centavos,
       forma,
-      descricao: `SHAPE PRO · ${p.plano_nome}${periodicidade === "anual" ? " (anual)" : periodicidade === "mensal" ? " (mensal)" : ""}`,
+      descricao: `Meu Shape · ${p.plano_nome}${periodicidade === "anual" ? " (anual)" : periodicidade === "mensal" ? " (mensal)" : ""}`,
       referencia: assinaturaId,
       urlRetorno: `${origem}/app/pagamentos?retorno=1`,
     };

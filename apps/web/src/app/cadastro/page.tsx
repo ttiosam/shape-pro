@@ -8,7 +8,7 @@ export default async function Cadastro() {
   return (
     <main>
       <h1>Criar conta</h1>
-      <p className="suave">O SHAPE PRO é para maiores de 18 anos.</p>
+      <p className="suave">O Meu Shape é para maiores de 18 anos. Leva menos de 2 minutos.</p>
       <FormCadastro documentos={docs} />
     </main>
   );

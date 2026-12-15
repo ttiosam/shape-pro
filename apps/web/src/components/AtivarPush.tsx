@@ -58,7 +58,7 @@ export function AtivarPush({ chavePublica }: { chavePublica: string }) {
       {estado === "instalar" && (
         <p>
           No iPhone, as notificações só funcionam com o app instalado: toque em Compartilhar e depois em <strong>Adicionar à Tela de Início</strong>,
-          abra o SHAPE PRO pelo ícone e volte aqui.
+          abra o Meu Shape pelo ícone e volte aqui.
         </p>
       )}
       {estado === "sem-chave" && <p className="suave">As notificações push ainda não foram configuradas pela SHAPE.</p>}

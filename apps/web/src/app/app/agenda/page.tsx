@@ -76,7 +76,7 @@ export default async function MinhaAgenda({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <p className="suave">
-            A consulta é feita pela clínica parceira, na plataforma dela. O SHAPE PRO não guarda prontuário: aqui fica só a data e o link
+            A consulta é feita pela clínica parceira, na plataforma dela. O Meu Shape não guarda prontuário: aqui fica só a data e o link
             para você não esquecer.
           </p>
           {((clinicas ?? []) as Clinica[]).map((c) => (

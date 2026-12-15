@@ -5,6 +5,10 @@ const config: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@shape/protocolos"],
   serverExternalPackages: ["@react-pdf/renderer"],
+  // Fontes e logo lidos do disco pela rota do card para Stories.
+  outputFileTracingIncludes: {
+    "/app/comunidade/stories/imagem": ["./src/assets/fontes/**", "./public/marca/logo-branco.png"],
+  },
   async headers() {
     return [
       {

@@ -12,6 +12,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <Link href="/admin/planos">Planos</Link>
         <Link href="/admin/acompanhamento">Acompanhamento</Link>
         <Link href="/admin/gamificacao">Gamificação e loja</Link>
+        <Link href="/admin/comunidades">Comunidades</Link>
         <Link href="/atendente">Caixa</Link>
         <Link href="/admin/simulador">Simulador</Link>
         <Link href="/admin/auditoria">Auditoria</Link>
