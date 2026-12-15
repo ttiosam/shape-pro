@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DocumentoLegal } from "@/lib/dados";
 import { supabaseNavegador } from "@/lib/supabase/browser";
 import { IDADE_MINIMA, podeSeCadastrar } from "@/lib/regras";
+import { EscolherFoto } from "@/components/EscolherFoto";
+import { enviarAvatar, guardarAvatarPendente } from "@/lib/avatar-navegador";
 
 function mensagemErro(msg: string): string {
   if (/MENOR_DE_IDADE|maiores de 18/i.test(msg)) return "O cadastro é permitido apenas para maiores de 18 anos.";
@@ -18,6 +20,18 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
   const [erro, setErro] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [nome, setNome] = useState("");
+  const [passo, setPasso] = useState(0);
+  const passo1 = useRef<HTMLFieldSetElement>(null);
+
+  function continuar() {
+    const campos = passo1.current?.querySelectorAll<HTMLInputElement>("input[required], input[type=email], input[minlength]") ?? [];
+    for (const c of campos) if (!c.reportValidity()) return;
+    setErro(null);
+    setPasso(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const [foto, setFoto] = useState<{ blob: Blob; previa: string } | null>(null);
 
   async function enviar(form: FormData) {
     setErro(null);
@@ -36,7 +50,8 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
     if (form.get("marketing") === "on" && porTipo.marketing) aceites.push(porTipo.marketing.id);
 
     setCarregando(true);
-    const { error } = await supabaseNavegador().auth.signUp({
+    const supabase = supabaseNavegador();
+    const { data, error } = await supabase.auth.signUp({
       email: String(form.get("email")),
       password: String(form.get("senha")),
       options: {
@@ -50,34 +65,83 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
         },
       },
     });
+    if (!error && foto) {
+      // Com confirmação de e-mail ainda não há sessão: a foto fica no aparelho
+      // e é enviada no primeiro acesso.
+      if (data.session && data.user) {
+        await enviarAvatar(supabase, data.user.id, foto.blob).catch(() => guardarAvatarPendente(foto.previa));
+      } else {
+        guardarAvatarPendente(foto.previa);
+      }
+    }
     setCarregando(false);
     if (error) setErro(mensagemErro(error.message));
     else setEnviado(true);
   }
 
+  const etapas = ["Você", "Saúde e aceites", "Pronto"];
+  const atual = enviado ? 2 : passo;
+  const Etapas = (
+    <ol className="etapas" aria-label="Etapas do cadastro">
+      {etapas.map((e, i) => (
+        <li key={e} className={i <= atual ? "feita" : ""} aria-current={i === atual ? "step" : undefined}>
+          <span />
+          {i + 1}. {e}
+        </li>
+      ))}
+    </ol>
+  );
+
   if (enviado) {
-    return <p>Conta criada. Enviamos um link de confirmação para o seu e-mail.</p>;
+    return (
+      <div className="pilha">
+        {Etapas}
+        <div className="cartao-cor azul pilha">
+          <strong className="titulo-cartao">Conta criada!</strong>
+          <span>
+            Enviamos um link de confirmação para o seu e-mail. Abra o link neste aparelho para entrar
+            {foto ? " e a sua foto já aparece no perfil" : ""}.
+          </span>
+        </div>
+        <p className="suave">Próximos passos: responder a anamnese e agendar a avaliação física na loja.</p>
+      </div>
+    );
   }
 
   return (
     <form className="formulario" action={enviar}>
+      {Etapas}
+      <fieldset ref={passo1} hidden={passo !== 0} className="sem-borda">
+      <EscolherFoto
+        nome={nome}
+        onFoto={(blob, previa) => setFoto(blob && previa ? { blob, previa } : null)}
+      />
       <label>
         Nome completo
-        <input name="nome" required minLength={2} autoComplete="name" />
+        <input
+          name="nome"
+          required
+          minLength={2}
+          autoComplete="name"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+        />
       </label>
       <label>
         E-mail
         <input name="email" type="email" required autoComplete="email" />
       </label>
       <label>
-        Celular (opcional)
-        <input name="telefone" type="tel" inputMode="tel" placeholder="(85) 90000-0000" autoComplete="tel" />
-      </label>
-      <label>
         Senha
         <input name="senha" type="password" required minLength={10} autoComplete="new-password" />
         <span className="suave">Mínimo de 10 caracteres.</span>
       </label>
+      <button type="button" onClick={continuar}>
+        Continuar
+      </button>
+      </fieldset>
+
+      <fieldset hidden={passo !== 1} className="sem-borda">
       <label>
         Data de nascimento
         <input name="data_nascimento" type="date" required />
@@ -91,7 +155,10 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
         </select>
         <span className="suave">Usado apenas nas equações da avaliação física.</span>
       </label>
-
+      <label>
+        Celular (opcional)
+        <input name="telefone" type="tel" inputMode="tel" placeholder="(85) 90000-0000" autoComplete="tel" />
+      </label>
       <label className="check">
         <input type="checkbox" name="termos" required />
         <span>
@@ -119,13 +186,19 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
       </label>
       <label className="check">
         <input type="checkbox" name="marketing" />
-        <span>Quero receber ofertas da loja SHAPE (opcional; nunca usa meus dados de saúde).</span>
+        <span>Quero receber ofertas da loja Meu Shape (opcional; nunca usa meus dados de saúde).</span>
       </label>
 
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <button type="submit" disabled={carregando}>
-        {carregando ? "Criando..." : "Criar conta"}
-      </button>
+      <div className="linha">
+        <button type="button" className="secundario" onClick={() => setPasso(0)}>
+          Voltar
+        </button>
+        <button type="submit" disabled={carregando}>
+          {carregando ? "Criando..." : "Criar conta"}
+        </button>
+      </div>
+      </fieldset>
     </form>
   );
 }

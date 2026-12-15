@@ -1,4 +1,4 @@
-# SHAPE PRO
+# Meu Shape (antigo SHAPE PRO)
 
 App da SHAPE Suplementos para avaliação física, treino prescrito por profissional com CREF,
 acompanhamento e gamificação. Documento de arquitetura e plano de entregas:

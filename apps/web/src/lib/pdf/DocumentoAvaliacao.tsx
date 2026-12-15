@@ -31,9 +31,9 @@ function Linha({ a, b, c, cab }: { a: string; b?: string; c?: string; cab?: bool
 export function DocumentoAvaliacao({ resumo: r }: { resumo: Resumo }) {
   const h = r.cabecalho;
   return (
-    <Document title={`Avaliação física - ${h.aluno}`} author="SHAPE PRO" language="pt-BR">
+    <Document title={`Avaliação física - ${h.aluno}`} author="Meu Shape" language="pt-BR">
       <Page size="A4" style={s.pagina}>
-        <Text style={s.marca}>SHAPE PRO · AVALIAÇÃO FÍSICA</Text>
+        <Text style={s.marca}>MEU SHAPE · AVALIAÇÃO FÍSICA</Text>
         <Text style={s.titulo}>{h.aluno}</Text>
         <Text style={s.sub}>
           {h.idade} anos · {h.sexo} · avaliação de {h.data ?? "—"}

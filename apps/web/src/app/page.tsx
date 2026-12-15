@@ -8,18 +8,27 @@ export default async function Inicio() {
   const planos = await planosAtivos();
   const avulsa = planos.find((p) => p.codigo === "avulsa");
   return (
-    <main>
-      <h1>Não importa o esporte. O objetivo é evoluir.</h1>
-      <p className="suave">
-        Avaliação física completa na loja, treino prescrito por profissional com CREF e
-        acompanhamento da sua evolução.
+    <main className="boas-vindas">
+      <section className="hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marca/logo-branco.png" alt="Meu Shape" className="hero-logo" width={240} height={201} />
+        <ol className="passos-hero">
+          <li><span>1</span><strong>Avalie</strong><small>na loja, com profissional CREF</small></li>
+          <li><span>2</span><strong>Treine</strong><small>plano feito para você, até offline</small></li>
+          <li><span>3</span><strong>Mostre</strong><small>cada conquista na comunidade</small></li>
+        </ol>
+      </section>
+      <h1 className="titulo-hero">Não importa o esporte. O objetivo é evoluir.</h1>
+      <p className="suave" style={{ fontSize: "1.05rem" }}>
+        Treino prescrito, meta semanal, níveis, coins e uma comunidade que comemora com você. Seu progresso
+        vira um card pronto para os Stories.
       </p>
-      <p className="linha">
+      <p className="acoes-hero">
         <Link className="botao" href="/cadastro">
-          Criar conta
+          Criar minha conta
         </Link>
         <Link className="botao secundario" href="/entrar">
-          Entrar
+          Já tenho conta
         </Link>
       </p>
 

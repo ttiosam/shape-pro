@@ -84,7 +84,7 @@ export default async function Planos({ searchParams }: { searchParams: Promise<{
         ))}
       </div>
       <p className="suave">
-        O pagamento é feito na página segura do Asaas. O SHAPE PRO não recebe nem guarda dados do seu cartão, e o CPF vai só para o emissor da
+        O pagamento é feito na página segura do Asaas. O Meu Shape não recebe nem guarda dados do seu cartão, e o CPF vai só para o emissor da
         cobrança.
       </p>
 

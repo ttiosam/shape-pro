@@ -60,6 +60,13 @@ async function executar(form: FormData) {
     const { error: e } = await servico.storage.from("saude").remove(lista.slice(i, i + 100));
     if (e) avisos.push(`Arquivos: ${e.message}`);
   }
+  const { data: avatares } = await servico.storage.from("avatares").list(usuario);
+  if (avatares?.length) {
+    const { error: e } = await servico.storage
+      .from("avatares")
+      .remove(avatares.map((a) => `${usuario}/${a.name}`));
+    if (e) avisos.push(`Foto de perfil: ${e.message}`);
+  }
   const { error: eAuth } = await servico.auth.admin.updateUserById(usuario, {
     email: `excluido-${usuario}@excluido.invalid`,
     email_confirm: true,

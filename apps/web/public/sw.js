@@ -1,5 +1,5 @@
 /*
- * Service worker do SHAPE PRO.
+ * Service worker do Meu Shape.
  * - Arquivos estáticos do app (/_next/static): cache primeiro.
  * - Páginas da sessão de avaliação (/pro/avaliacoes/...) e do treino do aluno
  *   (/app/treino...): rede primeiro, com
@@ -8,8 +8,8 @@
  * - Notificações push (lembretes, mensagens, avisos) e clique que abre o link.
  * Nada é guardado de outras páginas nem de chamadas ao banco.
  */
-const ESTATICOS = "shape-estaticos-v1";
-const PAGINAS = "shape-paginas-v2";
+const ESTATICOS = "shape-estaticos-v2";
+const PAGINAS = "shape-paginas-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -74,7 +74,7 @@ self.addEventListener("fetch", (e) => {
 
 // Notificações push: só título, texto curto e link interno.
 self.addEventListener("push", (e) => {
-  let d = { titulo: "SHAPE PRO", corpo: "", link: "/app/notificacoes" };
+  let d = { titulo: "Meu Shape", corpo: "", link: "/app/notificacoes" };
   try {
     d = { ...d, ...e.data.json() };
   } catch {
@@ -84,6 +84,8 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(d.titulo, {
       body: d.corpo,
       data: { link: d.link },
+      icon: "/marca/icone-192.png",
+      badge: "/marca/icone-192.png",
     }),
   );
 });
