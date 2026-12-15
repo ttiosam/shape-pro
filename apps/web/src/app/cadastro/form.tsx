@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { DocumentoLegal } from "@/lib/dados";
 import { supabaseNavegador } from "@/lib/supabase/browser";
 import { IDADE_MINIMA, podeSeCadastrar } from "@/lib/regras";
+import { EscolherFoto } from "@/components/EscolherFoto";
+import { enviarAvatar, guardarAvatarPendente } from "@/lib/avatar-navegador";
 
 function mensagemErro(msg: string): string {
   if (/MENOR_DE_IDADE|maiores de 18/i.test(msg)) return "O cadastro é permitido apenas para maiores de 18 anos.";
@@ -18,6 +20,8 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
   const [erro, setErro] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [nome, setNome] = useState("");
+  const [foto, setFoto] = useState<{ blob: Blob; previa: string } | null>(null);
 
   async function enviar(form: FormData) {
     setErro(null);
@@ -36,7 +40,8 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
     if (form.get("marketing") === "on" && porTipo.marketing) aceites.push(porTipo.marketing.id);
 
     setCarregando(true);
-    const { error } = await supabaseNavegador().auth.signUp({
+    const supabase = supabaseNavegador();
+    const { data, error } = await supabase.auth.signUp({
       email: String(form.get("email")),
       password: String(form.get("senha")),
       options: {
@@ -50,6 +55,15 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
         },
       },
     });
+    if (!error && foto) {
+      // Com confirmação de e-mail ainda não há sessão: a foto fica no aparelho
+      // e é enviada no primeiro acesso.
+      if (data.session && data.user) {
+        await enviarAvatar(supabase, data.user.id, foto.blob).catch(() => guardarAvatarPendente(foto.previa));
+      } else {
+        guardarAvatarPendente(foto.previa);
+      }
+    }
     setCarregando(false);
     if (error) setErro(mensagemErro(error.message));
     else setEnviado(true);
@@ -61,9 +75,20 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
 
   return (
     <form className="formulario" action={enviar}>
+      <EscolherFoto
+        nome={nome}
+        onFoto={(blob, previa) => setFoto(blob && previa ? { blob, previa } : null)}
+      />
       <label>
         Nome completo
-        <input name="nome" required minLength={2} autoComplete="name" />
+        <input
+          name="nome"
+          required
+          minLength={2}
+          autoComplete="name"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+        />
       </label>
       <label>
         E-mail

@@ -11,6 +11,7 @@ export interface Usuario {
   data_nascimento: string;
   sexo: "masculino" | "feminino";
   papel: Papel;
+  avatar_path: string | null;
 }
 
 export interface Plano {
@@ -52,7 +53,7 @@ export async function usuarioAtual(): Promise<Usuario> {
   const { data, error } = await supabase
     .schema("core")
     .from("usuario")
-    .select("id, nome, email, telefone, data_nascimento, sexo, papel")
+    .select("id, nome, email, telefone, data_nascimento, sexo, papel, avatar_path")
     .eq("id", user.id)
     .single();
   if (error || !data) redirect("/entrar?erro=perfil");

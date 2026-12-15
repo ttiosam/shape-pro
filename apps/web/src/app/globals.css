@@ -177,3 +177,16 @@ progress {
   text-decoration: underline;
   text-decoration-thickness: 2px;
 }
+
+/* Foto de perfil */
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 50%; object-fit: cover; background: var(--cor-superficie);
+}
+.avatar-iniciais { background: #c9b8f0; color: var(--cor-destaque-texto); font-weight: 700; }
+.escolher-foto { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.escolher-foto-circulo { border-radius: 50%; padding: 3px; border: 2px solid var(--cor-destaque); }
+.escolher-foto-circulo.vazio { border-style: dashed; }
+.saudacao { display: flex; align-items: center; gap: 14px; }
+.saudacao h1, .saudacao p { margin: 0; }
+.pilha { display: grid; gap: 12px; }

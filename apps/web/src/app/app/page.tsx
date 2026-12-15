@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ehResponsavelTecnico, engajamento, planoAtivo, usuarioAtual } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
+import { Avatar } from "@/components/Avatar";
+import { EnviarFotoPendente } from "@/components/EnviarFotoPendente";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +24,16 @@ export default async function MinhaArea({
   return (
     <main>
       {erro === "sem-permissao" && <p className="erro">Você não tem acesso a essa área.</p>}
-      <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
-      <p className="suave">{NOMES_PAPEL[usuario.papel]}</p>
+      <EnviarFotoPendente usuarioId={usuario.id} temFoto={!!usuario.avatar_path} />
+      <div className="saudacao">
+        <Link href="/app/perfil" aria-label="Meu perfil">
+          <Avatar nome={usuario.nome} path={usuario.avatar_path} tamanho={56} />
+        </Link>
+        <div>
+          <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
+          <p className="suave">{NOMES_PAPEL[usuario.papel]}</p>
+        </div>
+      </div>
 
       {usuario.papel === "cliente" && (
         <section className="cartao">
