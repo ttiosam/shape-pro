@@ -357,3 +357,71 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .etapas li.feita { color: var(--cor-destaque); font-weight: 700; }
 .etapas li.feita span { background: var(--cor-destaque); }
 .avatar-vazio { background: var(--cor-superficie); color: var(--cor-texto-suave); }
+
+/* ---------- Avaliação física em etapas (celular e tablet) ---------- */
+.assistente { padding-bottom: 96px; }
+.assistente-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.estado-salvamento { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; color: var(--cor-texto-suave); margin: 4px 0; }
+.estado-salvamento.salvo { color: var(--cor-claro); }
+.estado-salvamento.offline { color: var(--cor-alerta); }
+.estado-salvamento.erro { color: var(--cor-erro); }
+.passos-avaliacao { margin: 12px 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.passos-avaliacao ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, minmax(92px, 1fr)); gap: 6px; }
+.passos-avaliacao .etapa {
+  width: 100%; min-height: 64px; display: grid; justify-items: center; gap: 2px; padding: 8px 4px;
+  background: var(--cor-superficie); color: var(--cor-texto-suave); border: 2px solid transparent; border-radius: 14px;
+}
+.passos-avaliacao .etapa.atual { border-color: var(--cor-destaque); color: var(--cor-texto); }
+.passos-avaliacao .etapa.completa .etapa-icone { color: var(--cor-claro); }
+.passos-avaliacao .etapa.parcial .etapa-icone { color: var(--cor-alerta); }
+.etapa-icone { font-size: 1rem; line-height: 1; }
+.etapa-numero { font-family: var(--fonte-titulo); font-size: 1.1rem; line-height: 1; }
+.etapa-nome { font-size: 0.72rem; line-height: 1.15; text-align: center; }
+.sem-borda { border: 0; padding: 0; margin: 0; min-width: 0; }
+.grade-campos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.par-lados { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; grid-column: 1 / -1; }
+.campo-medida { display: grid; gap: 4px; }
+.campo-medida.lado-D label::before { content: "D"; }
+.campo-medida.lado-E label::before { content: "E"; }
+.campo-medida.lado-D label::before, .campo-medida.lado-E label::before {
+  display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-right: 6px; border-radius: 50%;
+  background: var(--cor-medio); color: var(--cor-texto); font-size: 0.75rem; font-weight: 700;
+}
+.com-unidade { display: flex; align-items: center; gap: 8px; }
+.unidade { color: var(--cor-texto-suave); min-width: 2em; }
+.campo-grande { font-size: 1.15rem; min-height: 52px; padding: 10px 14px; width: 100%; }
+.tentativa .campo-grande { width: 5.5em; }
+.campo-fixo { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--cor-superficie-2); }
+.opcoes-protocolo { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 8px; }
+.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 2px solid var(--cor-borda); cursor: pointer; }
+.opcao.marcada { border-color: var(--cor-destaque); }
+.opcao input { margin-top: 4px; }
+.pontos-dobras { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ponto-dobra { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--cor-borda); }
+.ponto-dobra p { margin: 4px 0 0; }
+@media (min-width: 760px) { .ponto-dobra { grid-template-columns: 1fr auto; align-items: center; } }
+.tabela-indicadores td, .tabela-comparacao td { vertical-align: top; }
+.lista-medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 16px; margin: 0 0 12px; }
+.lista-medidas dd { margin: 0; font-weight: 700; }
+.revisao-etapa { padding: 10px 0; border-bottom: 1px solid var(--cor-borda); }
+.revisao-etapa p { margin: 4px 0 0; }
+.botao-grande { min-height: 52px; font-size: 1.05rem; padding: 12px 24px; }
+.navegacao-etapas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-between; gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--cor-fundo); border-top: 1px solid var(--cor-borda);
+}
+.navegacao-etapas button, .navegacao-etapas .botao { min-height: 48px; flex: 1; max-width: 220px; text-align: center; }
+.fotos-lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+.fotos-lado-a-lado figure, .linha-do-tempo figure { margin: 0; }
+.fotos-lado-a-lado img, .linha-do-tempo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; display: block; }
+.foto-vazia { aspect-ratio: 3 / 4; display: grid; place-items: center; border: 1px dashed var(--cor-borda); border-radius: 12px; }
+.linha-do-tempo { display: flex; gap: 10px; overflow-x: auto; padding: 6px 0; }
+.linha-do-tempo figure { flex: 0 0 120px; }
+.historico { padding-left: 20px; }
+.tabela-rolavel { overflow-x: auto; }
+.tabela-comparacao th.grupo { text-align: left; padding-top: 14px; color: var(--cor-claro); }
+.tendencia { white-space: nowrap; font-weight: 700; }
+.tendencia.aumento, .tendencia.reducao { color: var(--cor-destaque); }
+.tendencia.estavel { color: var(--cor-texto-suave); }
+.passos-avaliacao .etapa { position: relative; min-height: 76px; align-content: start; }
+.passos-avaliacao .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); background: none; }

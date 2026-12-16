@@ -10,6 +10,7 @@ export default async function LayoutPro({ children }: { children: React.ReactNod
     <>
       <nav className="topo linha" aria-label="Profissional">
         <Link href="/pro">Meus alunos</Link>
+        <Link href="/pro/avaliacao-fisica">Avaliação física</Link>
         <Link href="/pro/agenda">Agenda</Link>
         <Link href="/pro/chat">Mensagens</Link>
         <Link href="/pro/exercicios">Exercícios</Link>

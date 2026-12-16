@@ -8,6 +8,9 @@ const config: NextConfig = {
   // Fontes e logo lidos do disco pela rota do card para Stories.
   outputFileTracingIncludes: {
     "/app/comunidade/stories/imagem": ["./src/assets/fontes/**", "./public/marca/logo-branco.png"],
+    // Logo do relatório em PDF.
+    "/app/avaliacoes/[id]/pdf": ["./public/marca/logo-branco.png"],
+    "/c/[token]/pdf": ["./public/marca/logo-branco.png"],
   },
   async headers() {
     return [

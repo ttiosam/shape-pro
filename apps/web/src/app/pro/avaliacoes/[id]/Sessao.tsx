@@ -251,6 +251,9 @@ export function Sessao(props: {
             {a.motivo_correcao && ` · correção: ${a.motivo_correcao}`}
           </p>
         </div>
+        <a className="botao secundario" href={`/pro/avaliacoes/${a.id}/etapas`}>
+          Abrir em etapas
+        </a>
       </div>
 
       {alertasAbertos.length > 0 && (
@@ -935,7 +938,7 @@ function BlocoComposicao(props: {
                 <th>Protocolo</th>
                 <th>% gordura</th>
                 <th>Massa gorda</th>
-                <th>Massa magra</th>
+                <th>Massa livre de gordura</th>
                 <th>Peso para a meta</th>
               </tr>
             </thead>

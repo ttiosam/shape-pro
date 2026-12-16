@@ -59,6 +59,11 @@ export default async function MinhasAvaliacoes() {
         <Link className="botao secundario" href="/app/evolucao">
           Ver minha evolução
         </Link>
+        {avaliacoes.length >= 2 && (
+          <Link className="botao secundario" href="/app/avaliacoes/comparar">
+            Comparar avaliações
+          </Link>
+        )}
       </div>
       {avaliacoes.length === 0 && <p className="suave">Nenhuma avaliação assinada ainda.</p>}
       <table>

@@ -254,3 +254,31 @@ export async function urlAnexo(path: string): Promise<{ url?: string; erro?: str
   const { data, error } = await (await supabaseServidor()).storage.from("saude").createSignedUrl(path, 300);
   return error ? { erro: error.message } : { url: data.signedUrl };
 }
+
+/** Etapa 1 do assistente: data e hora da avaliação e sexo usado pelas equações. Recalcula a composição. */
+export async function salvarDadosBasicos(avaliacaoId: string, realizadaEm: string, sexo: Sexo): Promise<Retorno> {
+  try {
+    const db = await saude();
+    const { error } = await db.rpc("atualizar_dados_basicos", { p_avaliacao: avaliacaoId, p_realizada_em: realizadaEm, p_sexo: sexo });
+    if (error) return { erro: error.message };
+    // Idade e sexo entram nas equações: grava de novo os resultados com os dados atuais.
+    const { avaliacao } = await contexto(avaliacaoId);
+    const dobras = respostasDoTeste(avaliacao.respostas, "dobras_cutaneas");
+    if (dobras.length && avaliacao.protocolos_composicao.length) {
+      const r = await salvarTeste(avaliacaoId, "dobras_cutaneas", dobras);
+      if (r.erro) return r;
+    }
+    revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+    return {};
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+}
+
+/** Observações do profissional (saem no relatório). */
+export async function salvarObservacoes(avaliacaoId: string, observacoes: string): Promise<Retorno> {
+  const { error } = await (await saude()).rpc("atualizar_avaliacao", { p_avaliacao: avaliacaoId, p_observacoes: observacoes });
+  if (error) return { erro: error.message };
+  revalidatePath(`/pro/avaliacoes/${avaliacaoId}`);
+  return {};
+}

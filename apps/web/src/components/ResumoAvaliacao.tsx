@@ -45,7 +45,7 @@ export function ResumoAvaliacao({ resumo: r }: { resumo: Resumo }) {
                 <th>Protocolo</th>
                 <th>% gordura</th>
                 <th>Massa gorda</th>
-                <th>Massa magra</th>
+                <th>Massa livre de gordura</th>
                 <th>Peso para a meta</th>
               </tr>
             </thead>
@@ -104,6 +104,12 @@ export function ResumoAvaliacao({ resumo: r }: { resumo: Resumo }) {
         </section>
       )}
 
+      {r.observacoes && (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>Observações do profissional</h2>
+          <p style={{ whiteSpace: "pre-wrap" }}>{r.observacoes}</p>
+        </section>
+      )}
       {r.referencias.length > 0 && (
         <section style={{ marginBottom: 16 }}>
           <h2>Referências</h2>

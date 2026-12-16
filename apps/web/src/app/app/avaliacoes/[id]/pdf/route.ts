@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { saude } from "@/lib/dados";
 import { gerarPdf } from "@/lib/pdf/gerar";
 import { carregarResumo } from "@/lib/resultados";
+import { extrasDoRelatorio } from "@/lib/relatorio";
 
 export const runtime = "nodejs";
 
@@ -11,7 +12,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (error) return NextResponse.json({ erro: error.message }, { status: 403 });
   const dados = await carregarResumo(id);
   if (!dados) return NextResponse.json({ erro: "Avaliação não encontrada" }, { status: 404 });
-  const pdf = await gerarPdf(dados.resumo);
+  const extras = await extrasDoRelatorio(dados.avaliacao as unknown as Parameters<typeof extrasDoRelatorio>[0]).catch(() => undefined);
+  const pdf = await gerarPdf(dados.resumo, extras);
   const nome = `avaliacao-${(dados.resumo.cabecalho.data ?? "").replace(/\//g, "-")}.pdf`;
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

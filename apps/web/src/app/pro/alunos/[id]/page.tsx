@@ -19,6 +19,7 @@ interface Avaliacao {
   bateria_codigo: string | null;
   versao: number;
   criada_em: string;
+  realizada_em?: string;
   assinada_em: string | null;
 }
 interface Programa {
@@ -105,6 +106,13 @@ export default async function Aluno({
     redirect(`/pro/avaliacoes/${data}?bloco=${bloco}`);
   }
 
+  async function novaAvaliacaoFisica() {
+    "use server";
+    const { data, error } = await (await saude()).rpc("criar_avaliacao", { p_aluno: id, p_bateria: null, p_origem: "presencial", p_anamnese_envio: null });
+    if (error) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(error.message)}`);
+    redirect(`/pro/avaliacoes/${data}/etapas`);
+  }
+
   async function novoPrograma(form: FormData) {
     "use server";
     const { data, error } = await (await saude()).rpc("criar_programa", {
@@ -171,6 +179,17 @@ export default async function Aluno({
       ) : (
         <>
           <h2>Avaliar</h2>
+          <div className="cartao linha" style={{ maxWidth: 720, marginBottom: 12 }}>
+            <form action={novaAvaliacaoFisica}>
+              <button>Nova avaliação física (6 etapas)</button>
+            </form>
+            {((avaliacoes.data ?? []) as Avaliacao[]).some((a) => a.status === "assinada") && (
+              <Link className="botao secundario" href={`/pro/alunos/${id}/comparar`}>
+                Histórico e comparação
+              </Link>
+            )}
+          </div>
+          <p className="suave pequeno">Ou monte uma sessão completa, com anamnese e testes físicos:</p>
           <form action={novaAvaliacao} className="cartao formulario" style={{ maxWidth: 720 }}>
             <label>
               Bateria
@@ -277,7 +296,7 @@ export default async function Aluno({
               {((avaliacoes.data ?? []) as Avaliacao[]).map((a) => (
                 <tr key={a.id}>
                   <td>
-                    {new Date(a.criada_em).toLocaleDateString("pt-BR")} · v{a.versao}
+                    {new Date(a.realizada_em ?? a.criada_em).toLocaleDateString("pt-BR")} · v{a.versao}
                     <br />
                     <span className="suave">
                       {a.origem}
@@ -286,7 +305,9 @@ export default async function Aluno({
                   </td>
                   <td>{a.status}</td>
                   <td>
-                    <Link href={`/pro/avaliacoes/${a.id}`}>{a.status === "rascunho" ? "Continuar" : "Abrir"}</Link>
+                    <Link href={`/pro/avaliacoes/${a.id}/etapas`}>{a.status === "rascunho" ? "Continuar em etapas" : "Abrir"}</Link>
+                    {" · "}
+                    <Link href={`/pro/avaliacoes/${a.id}`}>sessão completa</Link>
                     {a.status === "assinada" && (
                       <>
                         {" · "}
