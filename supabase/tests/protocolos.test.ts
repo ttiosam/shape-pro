@@ -110,20 +110,20 @@ describe("aprovação pelo responsável técnico", () => {
   });
 
   it("mudar a equação cria nova versão, desativa e exige nova aprovação", async () => {
-    await como(db, rt, () => db.query("select saude.aprovar('composicao', 'faulkner4')"));
+    await como(db, rt, () => db.query("select saude.aprovar('composicao', 'weltman')"));
     await como(db, admin, () =>
       db.query(
         `update saude.protocolo_composicao
-            set variantes = jsonb_set(variantes, '{0,expressao}', '"0.153*S + 5.8"')
-          where codigo = 'faulkner4'`,
+            set variantes = jsonb_set(variantes, '{0,expressao}', '"0.31457*perimetro_abdomen - 0.10969*massa + 10.9"')
+          where codigo = 'weltman'`,
       ),
     );
     const r = await db.query(
-      "select ativo, aprovado_por, versao from saude.protocolo_composicao where codigo = 'faulkner4'",
+      "select ativo, aprovado_por, versao from saude.protocolo_composicao where codigo = 'weltman'",
     );
     expect(r.rows[0]).toEqual({ ativo: false, aprovado_por: null, versao: 2 });
     const versoes = await db.query(
-      "select versao, aprovado_por is not null as aprovada from saude.protocolo_composicao_versao where protocolo_codigo = 'faulkner4' order by versao",
+      "select versao, aprovado_por is not null as aprovada from saude.protocolo_composicao_versao where protocolo_codigo = 'weltman' order by versao",
     );
     expect(versoes.rows).toEqual([
       { versao: 1, aprovada: true },

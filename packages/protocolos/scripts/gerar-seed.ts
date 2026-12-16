@@ -52,7 +52,7 @@ linhas.push("");
 
 for (const p of PROTOCOLOS_COMPOSICAO) {
   linhas.push(
-    "insert into saude.protocolo_composicao (codigo, nome, metodo, saida, variantes, populacao, referencia, status, observacao) values (" +
+    "insert into saude.protocolo_composicao (codigo, nome, metodo, saida, variantes, populacao, referencia, status, observacao, versao) values (" +
       [
         txt(p.codigo),
         txt(p.nome),
@@ -63,6 +63,7 @@ for (const p of PROTOCOLOS_COMPOSICAO) {
         txt(p.referencia),
         `'${p.status}'`,
         txt(p.observacao ?? null),
+        String(p.versao),
       ].join(", ") +
       ");",
   );
