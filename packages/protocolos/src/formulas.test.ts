@@ -24,6 +24,7 @@ import {
   pesoParaMeta,
   potenciaSayers,
   protocolo,
+  PONTOS_ANATOMICOS,
   PROTOCOLOS_COMPOSICAO,
   rce,
   rcq,
@@ -162,6 +163,54 @@ describe("outros protocolos de composição", () => {
       dobras: { subescapular: 12, triceps: 10, suprailiaca: 15, panturrilha_medial: 13 },
     });
     expect(r.densidade).toBeCloseTo(1.05943983, 7);
+  });
+
+  it("Petroski, mulher (v2): Σ4 = subescapular, tríceps, supra-ilíaca e panturrilha, com idade, massa e estatura", () => {
+    const p = protocolo("petroski4");
+    expect(p.versao).toBe(2);
+    const r = calcularComposicao(p, {
+      sexo: "feminino",
+      idade: 30,
+      massa: 62,
+      estatura: 165,
+      dobras: { subescapular: 12, triceps: 18, suprailiaca: 16, panturrilha_medial: 14, axilar_media: 99, coxa: 99 },
+    });
+    expect(r.soma).toBe(60);
+    expect(r.densidade).toBeCloseTo(1.04506358, 7);
+    expect(r.percentualGordura).toBeCloseTo(23.6554, 3);
+  });
+
+  it("Faulkner é a versão 2 (aviso para mulheres)", () => expect(protocolo("faulkner4").versao).toBe(2));
+
+  it("Yuhasz (v2) soma a supraespinhal, não a supra-ilíaca", () => {
+    const p = protocolo("yuhasz6");
+    expect(p.versao).toBe(2);
+    const dobras = { triceps: 10, subescapular: 12, supraespinhal: 9, abdominal: 15, coxa: 14, panturrilha_medial: 8, suprailiaca: 50 };
+    const h = calcularComposicao(p, { sexo: "masculino", idade: 25, massa: 75, estatura: 178, dobras });
+    const m = calcularComposicao(p, { sexo: "feminino", idade: 25, massa: 60, estatura: 165, dobras });
+    expect(h.soma).toBe(68);
+    expect(h.percentualGordura).toBeCloseTo(9.7318, 4);
+    expect(m.percentualGordura).toBeCloseTo(14.1064, 4);
+  });
+
+  it("Faulkner em mulher calcula, mas avisa que a equação veio de dados masculinos", () => {
+    const entrada = { idade: 30, massa: 60, estatura: 165, dobras: { triceps: 10, subescapular: 12, suprailiaca: 15, abdominal: 18 } };
+    const h = calcularComposicao(protocolo("faulkner4"), { ...entrada, sexo: "masculino" });
+    const m = calcularComposicao(protocolo("faulkner4"), { ...entrada, sexo: "feminino" });
+    expect(h.percentualGordura).toBeCloseTo(14.198, 3);
+    expect(h.avisos).toEqual([]);
+    expect(m.avisos.join(" ")).toMatch(/dados de homens/);
+  });
+
+  it("mensagem de dado ausente usa o nome da medida, para o profissional saber o que preencher", () => {
+    expect(() =>
+      calcularComposicao(protocolo("petroski4"), { sexo: "masculino", idade: 30, massa: 75, estatura: 178, dobras: { triceps: 10 } }),
+    ).toThrow(/Preencha: Subescapular, Supra/);
+  });
+
+  it("todo ponto de dobra usado por um protocolo tem descrição anatômica", () => {
+    for (const p of PROTOCOLOS_COMPOSICAO)
+      for (const v of p.variantes) for (const d of v.dobrasSomadas) expect(PONTOS_ANATOMICOS[d].local.length).toBeGreaterThan(20);
   });
 
   it("Penroe, Nelson & Fisher não calcula enquanto a equação não for cadastrada", () => {

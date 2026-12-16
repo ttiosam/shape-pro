@@ -6,6 +6,24 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
 ## Estado atual: MVP completo (etapas 0 a 9)
 
+### Avaliação Física (módulo em 6 etapas)
+
+- Área `/pro/avaliacao-fisica`: nova avaliação por aluno, "continuar de onde parou" e acesso ao histórico.
+- Assistente em `/pro/avaliacoes/[id]/etapas` para celular e tablet: 1. dados básicos (data e hora, idade calculada
+  na data, sexo do protocolo, altura e peso), 2. circunferências em grupos (tronco, membros superiores e inferiores, com
+  direito e esquerdo), 3. composição corporal (IMC, RCQ, RCE, massa de gordura, massa livre de gordura; massa muscular só
+  da bioimpedância), 4. dobras cutâneas (protocolo, pontos anatômicos, 3 medidas por ponto, equação e versão),
+  5. fotos frontal, lateral e posterior com orientação de enquadramento, 6. revisão, observações e assinatura.
+- Salvamento automático (também sem internet, pela fila do aparelho), indicadores de preenchimento e validação de faixa.
+- Comparação de duas avaliações em `/pro/alunos/[id]/comparar` e `/app/avaliacoes/comparar`: diferenças com ▲ ▼ =,
+  sem julgar melhora ou piora; fotos lado a lado e linha do tempo.
+- PDF com a identidade visual, identificação completa, protocolo e versão, comparação com a avaliação anterior,
+  fotos (com autorização) e observações do profissional.
+- Quem avalia: profissional com CREF, CRM, CREFITO ou CRN ativo (conferido pelo admin), ou alguém que o admin
+  liberou manualmente com um motivo (`core.liberar_acesso_profissional`, fica na auditoria). Só CREF prescreve treino
+  e usa o chat; os demais entram como avaliadores do aluno (`core.vinculo_avaliador`), sem trocar o profissional
+  principal. A assinatura e o PDF mostram o registro do conselho certo.
+
 ### Etapa 0: fundação
 
 - Monorepo pnpm com o app web (Next.js, PWA) e o pacote do motor de protocolos (etapa 1).

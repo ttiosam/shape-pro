@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { PainelEvolucao } from "@/components/PainelEvolucao";
 import { saude } from "@/lib/dados";
 import { formatarTempo } from "@/lib/treino";
+import { textoRegistro } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function Paciente({ params }: { params: Promise<{ id: strin
             <tr key={a.id}>
               <td>{new Date(a.assinada_em).toLocaleDateString("pt-BR")}</td>
               <td>
-                {a.origem} · {a.assinatura_nome} · CREF {a.assinatura_cref}
+                {a.origem} · {a.assinatura_nome} · {textoRegistro(a.assinatura_cref)}
               </td>
               <td>
                 <Link href={`/app/avaliacoes/${a.id}`}>Resultado</Link>

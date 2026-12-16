@@ -6,7 +6,6 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Responsável técnico: conferir cada fórmula com os exemplos resolvidos das publicações
       originais. Os testes atuais usam valores calculados de forma independente a partir das equações.
 - [ ] Cadastrar a equação de Penroe, Nelson & Fisher (1985), que não veio no documento.
-- [ ] Petroski (1995), mulheres: confirmar na tese quais dobras compõem a soma.
 - [ ] Conferir coeficientes de Faulkner, Durnin & Womersley, Yuhasz, Guedes e Weltman com as publicações.
 - [ ] Constantes de Lohman (1986) por idade e sexo: fornecer a tabela para cadastro.
 - [ ] Mobilidade de ombro: definir o método e a unidade (hoje: distância entre punhos, em cm).
@@ -57,3 +56,12 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Confirmar no Asaas as taxas reais da conta e a alíquota de impostos para preencher o simulador de margem (os valores iniciais são estimativas).
 - [ ] Definir o horário do profissional usado no simulador e o tempo médio de acompanhamento por plano.
 - [ ] Checklist de produção: projeto Supabase em São Paulo, chaves de produção, domínio, pg_cron ativo (coins, retenção, lembretes), despacho de push agendado, backups do banco e do storage.
+- [ ] Avaliação Física: o RT precisa aprovar de novo Petroski (v2), Yuhasz (v2) e Faulkner (v2). A v2 corrige a soma de dobras de
+      Petroski feminino (subescapular, tríceps, supra-ilíaca e panturrilha medial, conferida em Rev Bras Cineantropom Desempenho Hum)
+      e troca a supra-ilíaca pela supraespinhal em Yuhasz (forma de Carter, 1982). Faulkner passou a avisar que a equação vem de dados masculinos.
+- [ ] Avaliação Física: confirmar com o RT os limites de "estável" na comparação (0,2 kg, 0,5 cm, 0,5 ponto de %, 0,1 de IMC, 0,01 nas relações).
+- [ ] Profissionais de outros conselhos (CRM, CREFITO, CRN) e liberados pelo administrador já avaliam, mas não prescrevem treino nem usam o chat. Revisar com o jurídico se a avaliação feita por eles precisa de outro texto no PDF.
+- [ ] Usuários com papel "Médico parceiro" ou "Nutricionista parceiro" não viram avaliadores: para avaliar, o admin precisa mudar o papel para cliente e liberar o acesso.
+- [ ] O avaliador (não CREF) consegue ler os treinos e o status de retenção do aluno que avalia. Confirmar se é o desejado.
+      (o nutricionista vê avaliações assinadas com a autorização do aluno). Definir as regras (CRM, CRN, CREFITO) antes de abrir.
+- [ ] Revisão jurídica: fotos no PDF do aluno/profissional (só com a autorização de fotos; o link compartilhado continua sem fotos).

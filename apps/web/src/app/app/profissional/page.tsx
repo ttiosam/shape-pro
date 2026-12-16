@@ -1,24 +1,36 @@
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { core, usuarioAtual } from "@/lib/dados";
-import { crefValido } from "@/lib/regras";
+import { CONSELHOS, registroDoCadastro, registroValido } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
 
 async function solicitar(form: FormData) {
   "use server";
   const u = await usuarioAtual();
+  const conselho = String(form.get("conselho") ?? "CREF");
   const cref = String(form.get("cref") ?? "").trim().toUpperCase();
   const uf = String(form.get("uf") ?? "").trim().toUpperCase();
-  if (!crefValido(cref) || !/^[A-Z]{2}$/.test(uf)) return;
-  await (await core()).from("profissional").insert({ usuario_id: u.id, cref, cref_uf: uf });
+  if (!(conselho in CONSELHOS) || !registroValido(conselho, cref) || !/^[A-Z]{2}$/.test(uf)) {
+    redirect("/app/profissional?erro=" + encodeURIComponent("Confira o número do registro e a UF."));
+  }
+  const { error } = await (await core())
+    .from("profissional")
+    .insert({ usuario_id: u.id, conselho, cref, cref_uf: uf });
+  if (error) redirect("/app/profissional?erro=" + encodeURIComponent("Não foi possível enviar. Esse registro já está cadastrado?"));
   revalidatePath("/app/profissional");
 }
 
-export default async function SolicitarProfissional() {
+export default async function SolicitarProfissional({
+  searchParams,
+}: {
+  searchParams: Promise<{ erro?: string }>;
+}) {
+  const { erro } = await searchParams;
   const u = await usuarioAtual();
   const { data } = await (await core())
     .from("profissional")
-    .select("cref, cref_uf, cref_status")
+    .select("conselho, cref, cref_uf, cref_status")
     .eq("usuario_id", u.id)
     .maybeSingle();
 
@@ -27,25 +39,36 @@ export default async function SolicitarProfissional() {
       <h1>Cadastro de profissional</h1>
       {data ? (
         <p>
-          CREF {data.cref}/{data.cref_uf}: <strong>{data.cref_status}</strong>.{" "}
-          {data.cref_status === "pendente" &&
-            "A SHAPE vai conferir o seu registro antes de liberar a prescrição."}
+          {registroDoCadastro(data)}: <strong>{data.cref_status}</strong>.{" "}
+          {data.cref_status === "pendente" && "O Meu Shape vai conferir o seu registro antes de liberar o acesso."}
         </p>
       ) : (
         <form className="formulario" action={solicitar}>
           <p className="suave">
-            Só profissionais com CREF ativo e conferido pela SHAPE podem avaliar alunos e
-            prescrever treinos.
+            Profissionais com registro ativo e conferido pelo Meu Shape podem fazer avaliações físicas. Prescrever
+            treino continua exclusivo de quem tem CREF.
           </p>
+          {erro && <p className="erro" role="alert">{erro}</p>}
           <label>
-            Número do CREF
-            <input name="cref" required placeholder="000000-G" pattern="[0-9]{1,6}-[GgPp]" />
+            Conselho
+            <select name="conselho" defaultValue="CREF">
+              {Object.entries(CONSELHOS).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
-            UF do CREF
+            Número do registro
+            <input name="cref" required placeholder="CREF: 000000-G · demais: só números" maxLength={10} />
+          </label>
+          <label>
+            UF do registro
             <input name="uf" required maxLength={2} placeholder="CE" pattern="[A-Za-z]{2}" />
           </label>
           <button type="submit">Enviar para conferência</button>
+          <p className="suave">Não tem um desses registros? Fale com o administrador: ele pode liberar o seu acesso.</p>
         </form>
       )}
     </main>

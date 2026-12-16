@@ -15,6 +15,7 @@ export interface ResultadoBanco {
   valor: number | string;
   unidade: string;
   protocolo_codigo: string;
+  protocolo_versao?: number | null;
   formula?: string | null;
   detalhes?: Record<string, unknown> | null;
 }
@@ -28,6 +29,8 @@ export interface AvaliacaoParaResumo {
   assinada_em: string | null;
   assinatura_nome: string | null;
   assinatura_cref: string | null;
+  realizada_em?: string | null;
+  observacoes?: string | null;
   intervalo_reavaliacao_dias?: number;
   conversao_densidade?: string;
   modelo_personalizado?: { nome: string; campos: CampoTeste[] } | null;
@@ -58,6 +61,8 @@ export interface SecaoResumo {
 
 export interface LinhaComposicaoResumo {
   protocolo: string;
+  versao?: number;
+  formula?: string;
   percentualGordura?: string;
   massaGorda?: string;
   massaMagra?: string;
@@ -70,6 +75,8 @@ export interface Resumo {
     idade: number;
     sexo: Sexo;
     data: string | null;
+    /** Data e hora em que a avaliação foi realizada. */
+    realizadaEm?: string | null;
     profissional: string | null;
     cref: string | null;
     versao: number;
@@ -80,6 +87,7 @@ export interface Resumo {
   zonas: { zona: string; nome: string; faixa: string }[];
   postural: { vista: string; achado: string; grau: string; obs?: string }[];
   observacoesPosturais?: string;
+  observacoes?: string;
   referencias: string[];
 }
 
@@ -166,8 +174,11 @@ export function montarResumo(a: AvaliacaoParaResumo, cat: CatalogoResumo): Resum
     };
     const info = cat.protocolos.find((x) => x.codigo === p);
     if (info) referencias.add(info.referencia);
+    const pg = de("percentual_gordura");
     return {
       protocolo: info?.nome ?? p,
+      versao: pg?.protocolo_versao ?? undefined,
+      formula: pg?.formula ?? undefined,
       percentualGordura: f("percentual_gordura"),
       massaGorda: f("massa_gorda"),
       massaMagra: f("massa_magra"),
@@ -206,7 +217,10 @@ export function montarResumo(a: AvaliacaoParaResumo, cat: CatalogoResumo): Resum
       aluno: a.aluno_nome,
       idade: a.idade,
       sexo: a.sexo,
-      data: a.assinada_em ? dataBR(a.assinada_em) : null,
+      data: a.realizada_em ? dataBR(a.realizada_em) : a.assinada_em ? dataBR(a.assinada_em) : null,
+      realizadaEm: a.realizada_em
+        ? new Date(a.realizada_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })
+        : null,
       profissional: a.assinatura_nome,
       cref: a.assinatura_cref,
       versao: a.versao,
@@ -217,6 +231,7 @@ export function montarResumo(a: AvaliacaoParaResumo, cat: CatalogoResumo): Resum
     zonas,
     postural,
     observacoesPosturais: a.postural?.observacoes || undefined,
+    observacoes: a.observacoes?.trim() || undefined,
     referencias: [...referencias].filter((r) => r && r.trim() !== "—").sort((x, y) => x.localeCompare(y, "pt-BR")),
   };
 }
@@ -245,7 +260,7 @@ export const INDICADORES_EVOLUCAO: { tipo: "medida" | "resultado"; codigo: strin
   { tipo: "medida", codigo: "massa", rotulo: "Massa corporal" },
   { tipo: "resultado", codigo: "imc", rotulo: "IMC" },
   { tipo: "resultado", codigo: "percentual_gordura", rotulo: "% de gordura", porProtocolo: true },
-  { tipo: "resultado", codigo: "massa_magra", rotulo: "Massa magra", porProtocolo: true },
+  { tipo: "resultado", codigo: "massa_magra", rotulo: "Massa livre de gordura", porProtocolo: true },
   { tipo: "medida", codigo: "perimetro_cintura", rotulo: "Perímetro da cintura" },
   { tipo: "medida", codigo: "perimetro_abdomen", rotulo: "Perímetro do abdômen" },
   { tipo: "medida", codigo: "perimetro_quadril", rotulo: "Perímetro do quadril" },

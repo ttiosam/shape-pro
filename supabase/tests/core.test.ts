@@ -360,7 +360,7 @@ describe("profissionais e CREF", () => {
     );
     await expect(
       como(db, admin, () => db.query("select core.vincular_aluno($1, $2)", [aluno, p])),
-    ).rejects.toThrow(/CREF ativo/);
+    ).rejects.toThrow(/registro ativo/);
   });
 
   it("respeita o limite de alunos por profissional", async () => {

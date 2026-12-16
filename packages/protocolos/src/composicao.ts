@@ -43,6 +43,70 @@ export type MedidaGeral = "massa" | "estatura" | "idade" | "perimetro_abdomen" |
 
 export type Medida = Dobra | MedidaGeral;
 
+const NOMES_MEDIDA_GERAL: Readonly<Record<MedidaGeral, string>> = {
+  massa: "peso corporal",
+  estatura: "altura",
+  idade: "idade",
+  perimetro_abdomen: "perímetro do abdômen",
+  perimetro_quadril: "perímetro do quadril",
+  perimetro_cintura: "perímetro da cintura",
+};
+
+/** Nome da medida para mensagens ao profissional. */
+export function nomeMedida(m: string): string {
+  return (DOBRAS as Record<string, string>)[m] ?? (NOMES_MEDIDA_GERAL as Record<string, string>)[m] ?? m;
+}
+
+/**
+ * Pontos anatômicos das dobras: onde e como pinçar. Descrições padronizadas
+ * (ACSM; ISAK para a supraespinhal), lado direito, dobra pinçada entre polegar e
+ * indicador e o adipômetro a 1 cm dos dedos.
+ */
+export const PONTOS_ANATOMICOS: Readonly<Record<Dobra, { direcao: "vertical" | "oblíqua" | "diagonal"; local: string }>> = {
+  triceps: {
+    direcao: "vertical",
+    local: "Face posterior do braço, no ponto médio entre o acrômio e o olécrano, com o braço relaxado ao lado do corpo.",
+  },
+  biceps: {
+    direcao: "vertical",
+    local: "Face anterior do braço, sobre o ventre do bíceps, na mesma altura da dobra do tríceps.",
+  },
+  subescapular: {
+    direcao: "oblíqua",
+    local: "1 a 2 cm abaixo do ângulo inferior da escápula, em diagonal (cerca de 45°) para baixo e para fora.",
+  },
+  peitoral: {
+    direcao: "diagonal",
+    local:
+      "Entre a linha axilar anterior e o mamilo: a metade da distância nos homens e um terço dela (a partir da axila) nas mulheres.",
+  },
+  axilar_media: {
+    direcao: "vertical",
+    local: "Na linha axilar média, na altura do processo xifoide do esterno.",
+  },
+  suprailiaca: {
+    direcao: "oblíqua",
+    local: "Logo acima da crista ilíaca, na linha axilar anterior, seguindo a inclinação natural da crista.",
+  },
+  supraespinhal: {
+    direcao: "oblíqua",
+    local:
+      "Cruzamento da linha que vai da espinha ilíaca anterossuperior à borda axilar anterior com a linha horizontal da crista ilíaca; dobra inclinada para dentro e para baixo (cerca de 45°).",
+  },
+  abdominal: {
+    direcao: "vertical",
+    local: "2 cm à direita da cicatriz umbilical.",
+  },
+  coxa: {
+    direcao: "vertical",
+    local: "Face anterior da coxa, no ponto médio entre a prega inguinal e a borda superior da patela, com o peso na outra perna.",
+  },
+  panturrilha_medial: {
+    direcao: "vertical",
+    local: "Face medial da perna, na altura da maior circunferência da panturrilha, com o pé apoiado e o joelho a 90°.",
+  },
+};
+
 export type StatusValidacao = "conferido_com_documento" | "aguardando_validacao_tecnica";
 
 export interface VarianteProtocolo {
@@ -56,6 +120,8 @@ export interface VarianteProtocolo {
   outrasMedidas: MedidaGeral[];
   /** Expressão da densidade ou do %G. Null = ainda não transcrita. */
   expressao: string | null;
+  /** Ressalva da literatura para esta variante (sai junto do resultado). */
+  aviso?: string;
 }
 
 export interface ProtocoloComposicao {
@@ -141,11 +207,22 @@ export const PROTOCOLOS_COMPOSICAO: readonly ProtocoloComposicao[] = [
       dobrasSomadas: ["triceps", "subescapular", "suprailiaca", "abdominal"] as Dobra[],
       outrasMedidas: [],
       expressao: "0.153*S + 5.783",
+      ...(sexo === "feminino"
+        ? {
+            aviso:
+              "Faulkner: a equação foi derivada de dados de homens (Yuhasz) e não há versão publicada para mulheres. " +
+              "Prefira um protocolo validado para mulheres.",
+          }
+        : {}),
     })),
     populacao: "Adultos; muito usado em academias brasileiras",
     referencia: "Faulkner, J. A. Physiology of swimming and diving, 1968",
     status: "aguardando_validacao_tecnica",
-    versao: 1,
+    observacao:
+      "Σ4 = tríceps, subescapular, supra-ilíaca e abdominal. Segundo Rev Bras Cineantropom Desempenho Hum " +
+      "(periodicos.ufsc.br/index.php/rbcdh/article/view/4065), a equação vem de dados masculinos de Yuhasz; " +
+      "usar em mulheres só com ressalva. Versão 2: aviso para mulheres.",
+    versao: 2,
   },
   {
     codigo: "durnin_womersley4",
@@ -182,22 +259,24 @@ export const PROTOCOLOS_COMPOSICAO: readonly ProtocoloComposicao[] = [
     variantes: [
       {
         sexo: "masculino",
-        dobrasSomadas: ["triceps", "subescapular", "suprailiaca", "abdominal", "coxa", "panturrilha_medial"],
+        dobrasSomadas: ["triceps", "subescapular", "supraespinhal", "abdominal", "coxa", "panturrilha_medial"],
         outrasMedidas: [],
         expressao: "0.1051*S + 2.585",
       },
       {
         sexo: "feminino",
-        dobrasSomadas: ["triceps", "subescapular", "suprailiaca", "abdominal", "coxa", "panturrilha_medial"],
+        dobrasSomadas: ["triceps", "subescapular", "supraespinhal", "abdominal", "coxa", "panturrilha_medial"],
         outrasMedidas: [],
         expressao: "0.1548*S + 3.580",
       },
     ],
     populacao: "Atletas",
-    referencia: "Yuhasz, M. S. Physical fitness manual. University of Western Ontario, 1974",
+    referencia: "Yuhasz, M. S. Physical fitness manual. University of Western Ontario, 1974; modificada por Carter, 1982",
     status: "aguardando_validacao_tecnica",
-    observacao: "Coeficientes na forma divulgada por Carter (1982); conferir com a publicação.",
-    versao: 1,
+    observacao:
+      "Σ6 = tríceps, subescapular, supraespinhal, abdominal, coxa anterior e panturrilha medial (forma de Carter, 1982, " +
+      "conferida em Int J Morphol 37(4):1220, 2019). Versão 2: a versão 1 usava a supra-ilíaca no lugar da supraespinhal.",
+    versao: 2,
   },
   {
     codigo: "petroski4",
@@ -217,7 +296,7 @@ export const PROTOCOLOS_COMPOSICAO: readonly ProtocoloComposicao[] = [
         sexo: "feminino",
         idadeMin: 18,
         idadeMax: 51,
-        dobrasSomadas: ["axilar_media", "suprailiaca", "coxa", "panturrilha_medial"],
+        dobrasSomadas: ["subescapular", "triceps", "suprailiaca", "panturrilha_medial"],
         outrasMedidas: ["idade", "massa", "estatura"],
         expressao: J(
           "1.02902361 - 0.00067159*S + 0.00000242*S^2 - 0.00026073*idade - 0.00056009*massa + 0.00054649*estatura",
@@ -228,9 +307,12 @@ export const PROTOCOLOS_COMPOSICAO: readonly ProtocoloComposicao[] = [
     referencia: "Petroski, E. L. Tese de doutorado, UFSM, 1995",
     status: "aguardando_validacao_tecnica",
     observacao:
-      "Coeficientes conferidos em Moreira et al., PMC11918830 (2025). As dobras somadas na equação feminina " +
-      "precisam ser confirmadas na tese original.",
-    versao: 1,
+      "Homens: Σ4 = subescapular, tríceps, supra-ilíaca e panturrilha medial (coeficientes conferidos em Moreira et al., " +
+      "PMC11918830, 2025). Mulheres: mesma Σ4, com idade, massa (kg) e estatura (cm); coeficientes e dobras conferidos " +
+      "na tabela de equações de Petroski (1995) em Rev Bras Cineantropom Desempenho Hum " +
+      "(periodicos.ufsc.br/index.php/rbcdh/article/view/3759). Versão 2: a versão 1 somava axilar média, supra-ilíaca, " +
+      "coxa e panturrilha com os coeficientes desta equação, o que mistura duas equações diferentes.",
+    versao: 2,
   },
   {
     codigo: "guedes3",
@@ -362,7 +444,7 @@ export function escolherVariante(
   const dentro = doSexo.find(
     (v) => (v.idadeMin ?? -Infinity) <= idade && idade <= (v.idadeMax ?? Infinity),
   );
-  if (dentro) return { variante: dentro, avisos: [] };
+  if (dentro) return { variante: dentro, avisos: dentro.aviso ? [dentro.aviso] : [] };
   const distancia = (v: VarianteProtocolo) =>
     idade < (v.idadeMin ?? -Infinity) ? v.idadeMin! - idade : idade - (v.idadeMax ?? Infinity);
   const maisProxima = [...doSexo].sort((a, b) => distancia(a) - distancia(b))[0]!;
@@ -372,6 +454,7 @@ export function escolherVariante(
     variante: maisProxima,
     avisos: [
       `Idade (${idade} anos) fora da faixa em que ${p.nome} foi validado (${min} a ${max} anos). Interprete com cautela.`,
+      ...(maisProxima.aviso ? [maisProxima.aviso] : []),
     ],
   };
 }
@@ -423,7 +506,10 @@ export function calcularComposicao(
     else vars[m] = v;
   }
   if (faltando.length) {
-    throw new ErroProtocolo(`${p.nome}: faltam medidas (${faltando.join(", ")})`, faltando);
+    throw new ErroProtocolo(
+      `${p.nome}: faltam medidas (${faltando.join(", ")}). Preencha: ${faltando.map(nomeMedida).join(", ")}.`,
+      faltando,
+    );
   }
   if (soma != null) vars.S = soma;
 

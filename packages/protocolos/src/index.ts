@@ -2,7 +2,7 @@
  * Motor de protocolos de avaliação física do SHAPE PRO.
  * Roda igual no navegador (offline) e no servidor.
  */
-export const VERSAO_MOTOR = "1.0.0";
+export const VERSAO_MOTOR = "1.1.0";
 
 export * from "./expressao";
 export * from "./formulas";

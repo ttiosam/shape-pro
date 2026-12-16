@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { saude, treinoCatalogo } from "@/lib/dados";
+import { core, saude, treinoCatalogo } from "@/lib/dados";
 import { formatarTempo } from "@/lib/treino";
+import { textoRegistro } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ interface Avaliacao {
   bateria_codigo: string | null;
   versao: number;
   criada_em: string;
+  realizada_em?: string;
   assinada_em: string | null;
 }
 interface Programa {
@@ -66,6 +68,9 @@ export default async function Aluno({
   const { data: alunos } = await db.rpc("meus_alunos");
   const aluno = ((alunos ?? []) as Aluno[]).find((a) => a.aluno_id === id);
   if (!aluno) redirect("/pro");
+  // Só profissional de educação física (CREF) prescreve treino e conversa com o aluno;
+  // os demais (CRM, CREFITO, CRN, liberados pelo admin) entram como avaliadores.
+  const educador = (await (await core()).rpc("eh_educador_fisico")).data === true;
 
   const cat = await treinoCatalogo();
   const [avaliacoes, envios, modelos, baterias, online, proxima, programas, execucoes, modelosTreino, nutris, acessosNutri] = await Promise.all([
@@ -103,6 +108,13 @@ export default async function Aluno({
     });
     if (error) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(error.message)}`);
     redirect(`/pro/avaliacoes/${data}?bloco=${bloco}`);
+  }
+
+  async function novaAvaliacaoFisica() {
+    "use server";
+    const { data, error } = await (await saude()).rpc("criar_avaliacao", { p_aluno: id, p_bateria: null, p_origem: "presencial", p_anamnese_envio: null });
+    if (error) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(error.message)}`);
+    redirect(`/pro/avaliacoes/${data}/etapas`);
   }
 
   async function novoPrograma(form: FormData) {
@@ -158,9 +170,11 @@ export default async function Aluno({
         <Link className="botao secundario" href={`/pro/agenda?aluno=${id}`}>
           Agendar
         </Link>
-        <Link className="botao secundario" href={`/pro/chat/${id}`}>
-          Mensagens
-        </Link>
+        {educador && (
+          <Link className="botao secundario" href={`/pro/chat/${id}`}>
+            Mensagens
+          </Link>
+        )}
       </p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {ok && <p className="aviso">{ok}</p>}
@@ -171,6 +185,17 @@ export default async function Aluno({
       ) : (
         <>
           <h2>Avaliar</h2>
+          <div className="cartao linha" style={{ maxWidth: 720, marginBottom: 12 }}>
+            <form action={novaAvaliacaoFisica}>
+              <button>Nova avaliação física (6 etapas)</button>
+            </form>
+            {((avaliacoes.data ?? []) as Avaliacao[]).some((a) => a.status === "assinada") && (
+              <Link className="botao secundario" href={`/pro/alunos/${id}/comparar`}>
+                Histórico e comparação
+              </Link>
+            )}
+          </div>
+          <p className="suave pequeno">Ou monte uma sessão completa, com anamnese e testes físicos:</p>
           <form action={novaAvaliacao} className="cartao formulario" style={{ maxWidth: 720 }}>
             <label>
               Bateria
@@ -277,7 +302,7 @@ export default async function Aluno({
               {((avaliacoes.data ?? []) as Avaliacao[]).map((a) => (
                 <tr key={a.id}>
                   <td>
-                    {new Date(a.criada_em).toLocaleDateString("pt-BR")} · v{a.versao}
+                    {new Date(a.realizada_em ?? a.criada_em).toLocaleDateString("pt-BR")} · v{a.versao}
                     <br />
                     <span className="suave">
                       {a.origem}
@@ -286,7 +311,9 @@ export default async function Aluno({
                   </td>
                   <td>{a.status}</td>
                   <td>
-                    <Link href={`/pro/avaliacoes/${a.id}`}>{a.status === "rascunho" ? "Continuar" : "Abrir"}</Link>
+                    <Link href={`/pro/avaliacoes/${a.id}/etapas`}>{a.status === "rascunho" ? "Continuar em etapas" : "Abrir"}</Link>
+                    {" · "}
+                    <Link href={`/pro/avaliacoes/${a.id}`}>sessão completa</Link>
                     {a.status === "assinada" && (
                       <>
                         {" · "}
@@ -299,6 +326,10 @@ export default async function Aluno({
             </tbody>
           </table>
           <h2>Treinos</h2>
+          {!educador && (
+            <p className="suave">Prescrever treino é exclusivo de profissional com CREF. Aqui você só acompanha.</p>
+          )}
+          {educador && (
           <form action={novoPrograma} className="linha">
             <input name="nome" placeholder="Nome do programa" aria-label="Nome do programa" required style={{ flex: 1, minWidth: 200 }} />
             <select name="modelo" aria-label="Começar de um modelo" defaultValue="">
@@ -311,6 +342,7 @@ export default async function Aluno({
             </select>
             <button>Novo programa</button>
           </form>
+          )}
           <table>
             <tbody>
               {((programas.data ?? []) as Programa[]).map((p) => (
@@ -320,7 +352,7 @@ export default async function Aluno({
                     <br />
                     <span className="suave">
                       {p.publicado_em
-                        ? `publicado em ${new Date(p.publicado_em).toLocaleDateString("pt-BR")} · CREF ${p.assinatura_cref}`
+                        ? `publicado em ${new Date(p.publicado_em).toLocaleDateString("pt-BR")} · ${textoRegistro(p.assinatura_cref)}`
                         : `criado em ${new Date(p.criado_em).toLocaleDateString("pt-BR")}`}
                     </span>
                   </td>
@@ -354,6 +386,8 @@ export default async function Aluno({
               </table>
             </>
           )}
+          {educador && (
+          <>
           <h2>Nutricionista parceiro</h2>
           <p className="suave">
             O nutricionista só lê avaliações, evolução e treinos assinados, e só depois que o aluno aceitar. O aluno pode revogar quando quiser.
@@ -384,6 +418,8 @@ export default async function Aluno({
                 ))}
               </tbody>
             </table>
+          )}
+          </>
           )}
         </>
       )}
