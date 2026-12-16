@@ -19,6 +19,10 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
   sem julgar melhora ou piora; fotos lado a lado e linha do tempo.
 - PDF com a identidade visual, identificação completa, protocolo e versão, comparação com a avaliação anterior,
   fotos (com autorização) e observações do profissional.
+- Quem avalia: profissional com CREF, CRM, CREFITO ou CRN ativo (conferido pelo admin), ou alguém que o admin
+  liberou manualmente com um motivo (`core.liberar_acesso_profissional`, fica na auditoria). Só CREF prescreve treino
+  e usa o chat; os demais entram como avaliadores do aluno (`core.vinculo_avaliador`), sem trocar o profissional
+  principal. A assinatura e o PDF mostram o registro do conselho certo.
 
 ### Etapa 0: fundação
 

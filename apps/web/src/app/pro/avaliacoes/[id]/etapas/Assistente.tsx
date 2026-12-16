@@ -53,6 +53,7 @@ import {
 import { BlocoPostural, type FotoAvaliacao, type FotoPendente, type Postural } from "../BlocoPostural";
 import { enviarFoto } from "../fotos";
 import type { AvaliacaoSessao } from "../Sessao";
+import { textoRegistro } from "@/lib/regras";
 
 const EXECUTORES: Record<string, Executor> = {
   salvarTeste: salvarTeste as Executor,
@@ -367,7 +368,7 @@ export function Assistente(props: {
           <h1 style={{ margin: "2px 0" }}>{props.identificacao?.aluno_nome ?? a.aluno_nome}</h1>
           <p className="suave pequeno" style={{ margin: 0 }}>
             {dataHoraBR(deDataHoraLocal(realizadaEm))} · {props.identificacao?.profissional_nome ?? ""}
-            {props.identificacao?.profissional_cref ? ` · CREF ${props.identificacao.profissional_cref}` : ""}
+            {props.identificacao?.profissional_cref ? ` · ${textoRegistro(props.identificacao.profissional_cref)}` : ""}
             {a.versao > 1 ? ` · versão ${a.versao}` : ""}
           </p>
         </div>
@@ -773,7 +774,7 @@ export function Assistente(props: {
             </div>
             {editavel ? (
               <div className="cartao">
-                <p>Ao finalizar, a avaliação é assinada com seu nome, CREF, data e hora e fica travada. Correções depois criam uma nova versão.</p>
+                <p>Ao finalizar, a avaliação é assinada com seu nome, registro profissional, data e hora e fica travada. Correções depois criam uma nova versão.</p>
                 {(naFila > 0 || !online) && <p className="aviso">Finalizar precisa de internet e de todas as alterações já enviadas.</p>}
                 <label className="check">
                   <input type="checkbox" checked={conferido} onChange={(e) => setConferido(e.target.checked)} />

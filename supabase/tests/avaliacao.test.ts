@@ -363,6 +363,6 @@ describe("lista de alunos do profissional", () => {
     expect(nomes).toContain("Aluno Avaliado");
     const sem = r.find((x) => x.aluno_id === alunoSemConsentimento);
     expect(sem.consentimento_saude).toBe(false);
-    await expect(como(db, aluno, () => db.query("select * from saude.meus_alunos()"))).rejects.toThrow(/CREF ativo/);
+    await expect(como(db, aluno, () => db.query("select * from saude.meus_alunos()"))).rejects.toThrow(/registro ativo/);
   });
 });

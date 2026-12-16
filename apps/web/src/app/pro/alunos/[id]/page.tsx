@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { saude, treinoCatalogo } from "@/lib/dados";
+import { core, saude, treinoCatalogo } from "@/lib/dados";
 import { formatarTempo } from "@/lib/treino";
+import { textoRegistro } from "@/lib/regras";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,9 @@ export default async function Aluno({
   const { data: alunos } = await db.rpc("meus_alunos");
   const aluno = ((alunos ?? []) as Aluno[]).find((a) => a.aluno_id === id);
   if (!aluno) redirect("/pro");
+  // Só profissional de educação física (CREF) prescreve treino e conversa com o aluno;
+  // os demais (CRM, CREFITO, CRN, liberados pelo admin) entram como avaliadores.
+  const educador = (await (await core()).rpc("eh_educador_fisico")).data === true;
 
   const cat = await treinoCatalogo();
   const [avaliacoes, envios, modelos, baterias, online, proxima, programas, execucoes, modelosTreino, nutris, acessosNutri] = await Promise.all([
@@ -166,9 +170,11 @@ export default async function Aluno({
         <Link className="botao secundario" href={`/pro/agenda?aluno=${id}`}>
           Agendar
         </Link>
-        <Link className="botao secundario" href={`/pro/chat/${id}`}>
-          Mensagens
-        </Link>
+        {educador && (
+          <Link className="botao secundario" href={`/pro/chat/${id}`}>
+            Mensagens
+          </Link>
+        )}
       </p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {ok && <p className="aviso">{ok}</p>}
@@ -320,6 +326,10 @@ export default async function Aluno({
             </tbody>
           </table>
           <h2>Treinos</h2>
+          {!educador && (
+            <p className="suave">Prescrever treino é exclusivo de profissional com CREF. Aqui você só acompanha.</p>
+          )}
+          {educador && (
           <form action={novoPrograma} className="linha">
             <input name="nome" placeholder="Nome do programa" aria-label="Nome do programa" required style={{ flex: 1, minWidth: 200 }} />
             <select name="modelo" aria-label="Começar de um modelo" defaultValue="">
@@ -332,6 +342,7 @@ export default async function Aluno({
             </select>
             <button>Novo programa</button>
           </form>
+          )}
           <table>
             <tbody>
               {((programas.data ?? []) as Programa[]).map((p) => (
@@ -341,7 +352,7 @@ export default async function Aluno({
                     <br />
                     <span className="suave">
                       {p.publicado_em
-                        ? `publicado em ${new Date(p.publicado_em).toLocaleDateString("pt-BR")} · CREF ${p.assinatura_cref}`
+                        ? `publicado em ${new Date(p.publicado_em).toLocaleDateString("pt-BR")} · ${textoRegistro(p.assinatura_cref)}`
                         : `criado em ${new Date(p.criado_em).toLocaleDateString("pt-BR")}`}
                     </span>
                   </td>
@@ -375,6 +386,8 @@ export default async function Aluno({
               </table>
             </>
           )}
+          {educador && (
+          <>
           <h2>Nutricionista parceiro</h2>
           <p className="suave">
             O nutricionista só lê avaliações, evolução e treinos assinados, e só depois que o aluno aceitar. O aluno pode revogar quando quiser.
@@ -405,6 +418,8 @@ export default async function Aluno({
                 ))}
               </tbody>
             </table>
+          )}
+          </>
           )}
         </>
       )}

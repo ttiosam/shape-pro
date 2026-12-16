@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Resumo } from "../resumo";
 import { diferencaTexto, NOME_DIRECAO, num, SIMBOLO_DIRECAO, type LinhaComparacao } from "../avaliacao-fisica";
+import { textoRegistro } from "../regras";
 
 /** Paleta oficial do Meu Shape. */
 const COR = {
@@ -103,7 +104,7 @@ export function DocumentoAvaliacao({ resumo: r, extras = {} }: { resumo: Resumo;
             <Ident rotulo="Sexo (protocolo)" valor={h.sexo} />
             <Ident rotulo="Data da avaliação" valor={h.realizadaEm ?? h.data ?? "—"} />
             <Ident rotulo="Profissional" valor={h.profissional ?? "—"} />
-            <Ident rotulo="CREF" valor={h.cref ?? "—"} />
+            <Ident rotulo="Registro profissional" valor={textoRegistro(h.cref) || "—"} />
             <Ident rotulo="Versão" valor={String(h.versao)} />
             {protocolos ? <Ident rotulo="Protocolo de composição" valor={protocolos} /> : null}
             {h.proximaReavaliacao ? <Ident rotulo="Próxima reavaliação" valor={h.proximaReavaliacao} /> : null}
@@ -260,7 +261,7 @@ export function DocumentoAvaliacao({ resumo: r, extras = {} }: { resumo: Resumo;
 
           <View style={{ marginTop: 24 }} wrap={false}>
             <Text>Avaliação assinada por {h.profissional ?? "—"}</Text>
-            <Text style={s.sub}>CREF {h.cref ?? "—"}</Text>
+            <Text style={s.sub}>{textoRegistro(h.cref) || "—"}</Text>
           </View>
         </View>
 

@@ -1,9 +1,10 @@
 import { core } from "@/lib/dados";
-import { NOMES_PAPEL } from "@/lib/regras";
+import { NOMES_PAPEL, registroDoCadastro } from "@/lib/regras";
 import {
   ativarAssinatura,
   cancelarAssinatura,
   definirPapel,
+  liberarAcessoProfissional,
   vincularAluno,
 } from "../acoes";
 
@@ -35,14 +36,17 @@ export default async function Usuarios({
 
   const { data: profs } = await db
     .from("profissional")
-    .select("usuario_id, cref, cref_uf, usuario!profissional_usuario_id_fkey(nome)")
+    .select("usuario_id, conselho, cref, cref_uf, usuario!profissional_usuario_id_fkey(nome)")
     .eq("cref_status", "ativo");
   const profissionais = (profs ?? []) as unknown as {
     usuario_id: string;
-    cref: string;
-    cref_uf: string;
+    conselho: string;
+    cref: string | null;
+    cref_uf: string | null;
     usuario: { nome: string } | null;
   }[];
+
+  const ativos = new Set(profissionais.map((p) => p.usuario_id));
 
   return (
     <main>
@@ -123,11 +127,18 @@ export default async function Usuarios({
                       <select name="profissional" aria-label="Profissional">
                         {profissionais.map((p) => (
                           <option key={p.usuario_id} value={p.usuario_id}>
-                            {p.usuario?.nome} · CREF {p.cref}/{p.cref_uf}
+                            {p.usuario?.nome} · {registroDoCadastro(p)}
                           </option>
                         ))}
                       </select>
                       <button className="secundario">Vincular ao profissional</button>
+                    </form>
+                  )}
+                  {(u.papel === "cliente" || u.papel === "profissional") && !ativos.has(u.id) && (
+                    <form action={liberarAcessoProfissional} className="linha">
+                      <input type="hidden" name="usuario" value={u.id} />
+                      <input name="motivo" required minLength={3} placeholder="Motivo (ex.: fisiologista da loja)" />
+                      <button className="secundario">Liberar acesso de profissional</button>
                     </form>
                   )}
                 </td>

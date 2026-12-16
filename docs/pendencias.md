@@ -60,6 +60,8 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
       Petroski feminino (subescapular, tríceps, supra-ilíaca e panturrilha medial, conferida em Rev Bras Cineantropom Desempenho Hum)
       e troca a supra-ilíaca pela supraespinhal em Yuhasz (forma de Carter, 1982). Faulkner passou a avisar que a equação vem de dados masculinos.
 - [ ] Avaliação Física: confirmar com o RT os limites de "estável" na comparação (0,2 kg, 0,5 cm, 0,5 ponto de %, 0,1 de IMC, 0,01 nas relações).
-- [ ] Avaliação Física: médicos e outros profissionais de saúde ainda não acessam a área; hoje ela exige profissional com CREF ativo
+- [ ] Profissionais de outros conselhos (CRM, CREFITO, CRN) e liberados pelo administrador já avaliam, mas não prescrevem treino nem usam o chat. Revisar com o jurídico se a avaliação feita por eles precisa de outro texto no PDF.
+- [ ] Usuários com papel "Médico parceiro" ou "Nutricionista parceiro" não viram avaliadores: para avaliar, o admin precisa mudar o papel para cliente e liberar o acesso.
+- [ ] O avaliador (não CREF) consegue ler os treinos e o status de retenção do aluno que avalia. Confirmar se é o desejado.
       (o nutricionista vê avaliações assinadas com a autorização do aluno). Definir as regras (CRM, CRN, CREFITO) antes de abrir.
 - [ ] Revisão jurídica: fotos no PDF do aluno/profissional (só com a autorização de fotos; o link compartilhado continua sem fotos).

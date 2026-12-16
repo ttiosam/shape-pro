@@ -50,6 +50,17 @@ export async function vincularAluno(form: FormData) {
   voltarCom("/admin/usuarios", error?.message);
 }
 
+export async function liberarAcessoProfissional(form: FormData) {
+  await exigirPapel("admin");
+  const { error } = await (await core()).rpc("liberar_acesso_profissional", {
+    p_usuario: String(form.get("usuario")),
+    p_motivo: String(form.get("motivo") ?? ""),
+  });
+  revalidatePath("/admin/usuarios");
+  revalidatePath("/admin/profissionais");
+  voltarCom("/admin/usuarios", error?.message);
+}
+
 export async function definirStatusCref(form: FormData) {
   await exigirPapel("admin");
   const { error } = await (await core()).rpc("definir_status_cref", {

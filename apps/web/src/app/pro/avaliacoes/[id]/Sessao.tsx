@@ -46,6 +46,7 @@ import { Fechamento, type Anexo } from "./Fechamento";
 import { BlocoPostural, type FotoAvaliacao, type FotoPendente, type Postural } from "./BlocoPostural";
 import { Cronometro } from "./Cronometro";
 import { enviarFoto } from "./fotos";
+import { textoRegistro } from "@/lib/regras";
 
 /** Ações que funcionam sem internet (vão para a fila do aparelho). */
 const EXECUTORES: Record<string, Executor> = {
@@ -1071,7 +1072,7 @@ function Rodape({
   if (a.status === "rascunho") {
     return (
       <section className="cartao" style={{ marginTop: 24 }}>
-        <p>Ao assinar, a avaliação fica travada com seu nome, CREF, data e hora. Correções depois criam uma nova versão.</p>
+        <p>Ao assinar, a avaliação fica travada com seu nome, registro profissional, data e hora. Correções depois criam uma nova versão.</p>
         {(naFila > 0 || !online) && (
           <p className="aviso">A assinatura precisa de internet e de todas as alterações já enviadas.</p>
         )}
@@ -1100,7 +1101,7 @@ function Rodape({
         </a>
       </p>
       <p>
-        Assinada por {a.assinatura_nome} · CREF {a.assinatura_cref} · {a.assinada_em ? new Date(a.assinada_em).toLocaleString("pt-BR") : ""}
+        Assinada por {a.assinatura_nome} · {textoRegistro(a.assinatura_cref)} · {a.assinada_em ? new Date(a.assinada_em).toLocaleString("pt-BR") : ""}
       </p>
       {a.status === "assinada" && (
         <form

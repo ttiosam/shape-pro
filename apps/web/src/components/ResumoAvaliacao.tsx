@@ -1,4 +1,5 @@
 import type { Resumo } from "@/lib/resumo";
+import { textoRegistro } from "@/lib/regras";
 
 /** Resumo da avaliação em HTML (tela do profissional, do aluno e do link). */
 export function ResumoAvaliacao({ resumo: r }: { resumo: Resumo }) {
@@ -121,7 +122,7 @@ export function ResumoAvaliacao({ resumo: r }: { resumo: Resumo }) {
         </section>
       )}
       <p>
-        Assinada por <strong>{h.profissional ?? "—"}</strong> · CREF {h.cref ?? "—"}
+        Assinada por <strong>{h.profissional ?? "—"}</strong> · {textoRegistro(h.cref) || "—"}
       </p>
     </article>
   );

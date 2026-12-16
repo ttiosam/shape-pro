@@ -1,12 +1,15 @@
 import { core } from "@/lib/dados";
+import { registroDoCadastro } from "@/lib/regras";
 import { definirResponsavelTecnico, definirStatusCref, salvarLimiteAlunos } from "../acoes";
 
 export const dynamic = "force-dynamic";
 
 interface Linha {
   usuario_id: string;
-  cref: string;
-  cref_uf: string;
+  conselho: string;
+  cref: string | null;
+  cref_uf: string | null;
+  liberado_motivo: string | null;
   cref_status: string;
   limite_alunos: number;
   responsavel_tecnico: boolean;
@@ -22,7 +25,7 @@ export default async function Profissionais({
   const { erro } = await searchParams;
   const { data } = await (await core())
     .from("profissional")
-    .select("usuario_id, cref, cref_uf, cref_status, limite_alunos, responsavel_tecnico, verificado_em, usuario!profissional_usuario_id_fkey(nome, email)")
+    .select("usuario_id, conselho, liberado_motivo, cref, cref_uf, cref_status, limite_alunos, responsavel_tecnico, verificado_em, usuario!profissional_usuario_id_fkey(nome, email)")
     .order("criado_em", { ascending: false });
   const linhas = (data ?? []) as unknown as Linha[];
 
@@ -30,15 +33,16 @@ export default async function Profissionais({
     <main>
       <h1>Profissionais</h1>
       <p className="suave">
-        Confira o CREF no conselho regional antes de ativar. Só CREF ativo permite avaliar e
-        prescrever.
+        Confira o registro no conselho regional antes de ativar. Qualquer registro ativo (CREF, CRM,
+        CREFITO ou CRN) permite avaliar; só CREF ativo permite prescrever treino. Para liberar alguém sem
+        registro, use “Liberar acesso de profissional” em Usuários.
       </p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       <table>
         <thead>
           <tr>
             <th>Profissional</th>
-            <th>CREF</th>
+            <th>Registro</th>
             <th>Status</th>
             <th>Limite de alunos</th>
             <th>Responsável técnico</th>
@@ -53,12 +57,13 @@ export default async function Profissionais({
                 <span className="suave">{p.usuario?.email}</span>
               </td>
               <td>
-                {p.cref}/{p.cref_uf}
+                {registroDoCadastro(p)}
+                {p.liberado_motivo && <div className="suave">Motivo: {p.liberado_motivo}</div>}
               </td>
               <td>
                 <form action={definirStatusCref} className="linha">
                   <input type="hidden" name="profissional" value={p.usuario_id} />
-                  <select name="status" defaultValue={p.cref_status} aria-label="Status do CREF">
+                  <select name="status" defaultValue={p.cref_status} aria-label="Status do registro">
                     <option value="pendente">Pendente</option>
                     <option value="ativo">Ativo</option>
                     <option value="suspenso">Suspenso</option>
