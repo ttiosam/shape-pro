@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PROTOCOLOS_COMPOSICAO, TESTES } from "@shape/protocolos";
+import { ordenarProtocolosDobras } from "@/lib/avaliacao-fisica";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 vi.mock("../acoes", () => {
@@ -78,6 +79,11 @@ const avaliacao = {
   observacoes: null,
 };
 
+// Catálogo completo de dobras: só o Petroski está aprovado neste teste.
+const catalogo = ordenarProtocolosDobras(
+  PROTOCOLOS_COMPOSICAO.filter((p) => p.metodo === "dobras").map((p) => ({ codigo: p.codigo, nome: p.nome, populacao: p.populacao })),
+);
+
 const render = (etapa: number) =>
   renderToStaticMarkup(
     <Assistente
@@ -85,6 +91,7 @@ const render = (etapa: number) =>
       identificacao={{ aluno_nome: "Aluna Teste", data_nascimento: "1996-06-20", profissional_nome: "Prof", profissional_cref: "1-G/CE" }}
       testes={testes}
       protocolos={protocolos}
+      catalogoDobras={catalogo}
       anterior={null}
       etapaInicial={etapa}
     />,
@@ -99,24 +106,22 @@ describe("assistente de avaliação física", () => {
     expect(html).toContain("Sexo usado pelo protocolo");
   });
 
-  it("etapa 2: grupos A, B e C com lado direito e esquerdo", () => {
+  it("etapa 2: escolha do protocolo, com os que aguardam o RT desabilitados", () => {
     const html = render(2);
-    expect(html).toContain("A. Tronco");
-    expect(html).toContain("B. Membros superiores");
-    expect(html).toContain("C. Membros inferiores");
-    expect(html).toContain("Braço relaxado direito");
-    expect(html).toContain("Braço relaxado esquerdo");
+    expect(html).toContain("2. Protocolo");
+    const ordem = ["Jackson &amp; Pollock, 7 dobras", "Jackson &amp; Pollock, 3 dobras", "Faulkner, 4 dobras", "Petroski, 4 dobras", "Yuhasz, 6 dobras"].map((n) =>
+      html.indexOf(n),
+    );
+    expect(ordem.every((i) => i >= 0)).toBe(true);
+    expect([...ordem].sort((x, y) => x - y)).toEqual(ordem);
+    expect(html).toContain("aguardando aprovação do responsável técnico");
+    expect(html).toContain("O que será medido no Petroski, 4 dobras");
+    expect(html).toContain("Seguir para as dobras");
   });
 
-  it("etapa 3: IMC, RCQ e RCE e o aviso de massa livre de gordura ≠ massa muscular", () => {
+  it("etapa 3: pontos anatômicos do protocolo escolhido e resultado com versão e equação", () => {
     const html = render(3);
-    expect(html).toContain("IMC");
-    expect(html).toContain("Relação cintura-quadril");
-    expect(html).toContain("não é a mesma coisa que massa muscular");
-  });
-
-  it("etapa 4: pontos anatômicos do protocolo e resultado com versão e equação", () => {
-    const html = render(4);
+    expect(html).toContain("3. Dobras cutâneas · Petroski, 4 dobras");
     expect(html).toContain("Pontos de medição (4)");
     expect(html).toContain("ângulo inferior da escápula");
     expect(html).toContain("Petroski, 4 dobras (versão 2)");
@@ -124,14 +129,46 @@ describe("assistente de avaliação física", () => {
     expect(html).toContain("Estimativa por equação");
   });
 
-  it("etapa 5: orientação de enquadramento e câmera", () => {
+  it("etapa 3 sem protocolo pede a escolha na etapa 2", () => {
+    const html = renderToStaticMarkup(
+      <Assistente
+        avaliacao={{ ...avaliacao, protocolos_composicao: [] }}
+        identificacao={null}
+        testes={testes}
+        protocolos={protocolos}
+        catalogoDobras={catalogo}
+        anterior={null}
+        etapaInicial={3}
+      />,
+    );
+    expect(html).toContain("Escolha o protocolo na etapa 2");
+    expect(html).not.toContain("Pontos de medição");
+  });
+
+  it("etapa 4: grupos A, B e C com lado direito e esquerdo", () => {
+    const html = render(4);
+    expect(html).toContain("A. Tronco");
+    expect(html).toContain("B. Membros superiores");
+    expect(html).toContain("C. Membros inferiores");
+    expect(html).toContain("Braço relaxado direito");
+    expect(html).toContain("Braço relaxado esquerdo");
+  });
+
+  it("etapa 5: IMC, RCQ e RCE e o aviso de massa livre de gordura ≠ massa muscular", () => {
     const html = render(5);
+    expect(html).toContain("IMC");
+    expect(html).toContain("Relação cintura-quadril");
+    expect(html).toContain("não é a mesma coisa que massa muscular");
+  });
+
+  it("etapa 6: orientação de enquadramento e câmera", () => {
+    const html = render(6);
     expect(html).toContain("mesma luz");
     expect(html).toContain("Tirar ou escolher foto");
   });
 
-  it("etapa 6: revisão com pendências e confirmação antes de finalizar", () => {
-    const html = render(6);
+  it("etapa 7: revisão com pendências e confirmação antes de finalizar", () => {
+    const html = render(7);
     expect(html).toContain("Revisão e finalização");
     expect(html).toContain("Conferi os dados com o aluno.");
     expect(html).toContain("Finalizar e assinar");

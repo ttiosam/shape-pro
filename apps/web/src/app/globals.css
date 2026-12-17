@@ -368,7 +368,7 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .estado-salvamento.offline { color: var(--cor-alerta); }
 .estado-salvamento.erro { color: var(--cor-erro); }
 .passos-avaliacao { margin: 12px 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.passos-avaliacao ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, minmax(92px, 1fr)); gap: 6px; }
+.passos-avaliacao ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, minmax(88px, 1fr)); gap: 6px; }
 .passos-avaliacao .etapa {
   width: 100%; min-height: 64px; display: grid; justify-items: center; gap: 2px; padding: 8px 4px;
   background: var(--cor-superficie); color: var(--cor-texto-suave); border: 2px solid transparent; border-radius: 14px;
@@ -398,6 +398,7 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .opcao { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 2px solid var(--cor-borda); cursor: pointer; }
 .opcao.marcada { border-color: var(--cor-destaque); }
 .opcao input { margin-top: 4px; }
+.opcao.indisponivel { opacity: 0.55; cursor: not-allowed; }
 .pontos-dobras { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .ponto-dobra { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--cor-borda); }
 .ponto-dobra p { margin: 4px 0 0; }

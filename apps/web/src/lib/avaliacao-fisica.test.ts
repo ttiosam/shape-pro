@@ -10,6 +10,7 @@ import {
   indicadoresComposicao,
   massasDoPercentual,
   paraDataHoraLocal,
+  ordenarProtocolosDobras,
   progressoEtapas,
   type AvaliacaoComparavel,
 } from "./avaliacao-fisica";
@@ -84,11 +85,44 @@ describe("indicadores de preenchimento", () => {
       consentimentoFotos: true,
     });
     expect(p[1].status).toBe("completa");
-    expect(p[2].status).toBe("parcial");
-    expect(p[2].faltando).toContain("Braço relaxado esquerdo");
-    expect(p[2].faltando).not.toContain("Ombros (opcional)");
-    expect(p[4].faltando).toEqual(["suprailiaca", "coxa"]);
-    expect(p[5].faltando).toEqual(["foto lateral", "foto posterior"]);
+    expect(p[2].status).toBe("completa");
+    expect(p[3].faltando).toEqual(["suprailiaca", "coxa"]);
+    expect(p[4].status).toBe("parcial");
+    expect(p[4].faltando).toContain("Braço relaxado esquerdo");
+    expect(p[4].faltando).not.toContain("Ombros (opcional)");
+    expect(p[6].faltando).toEqual(["foto lateral", "foto posterior"]);
+  });
+
+  it("sem protocolo escolhido, a etapa 2 fica pendente e a de dobras avisa", () => {
+    const p = progressoEtapas({
+      realizadaEm: "2026-12-16T10:00",
+      sexo: "feminino",
+      antropometria: {},
+      camposAntropometria: antropo.campos,
+      protocolos: [],
+      dobrasExigidas: [],
+      dobrasMedidas: {},
+      biaPercentual: null,
+      fotosPorVista: {},
+      consentimentoFotos: false,
+    });
+    expect(p[2]).toEqual({ status: "vazia", faltando: ["escolher o protocolo"] });
+    expect(p[3].faltando).toEqual(["escolher o protocolo na etapa 2"]);
+  });
+});
+
+describe("ordem dos protocolos de dobras", () => {
+  it("mostra Pollock 7, Pollock 3, Faulkner, Petroski e Yuhasz primeiro", () => {
+    const lista = ["guedes3", "yuhasz6", "petroski4", "jp3", "durnin_womersley4", "faulkner4", "jp7"].map((codigo) => ({ codigo, nome: codigo }));
+    expect(ordenarProtocolosDobras(lista).map((p) => p.codigo)).toEqual([
+      "jp7",
+      "jp3",
+      "faulkner4",
+      "petroski4",
+      "yuhasz6",
+      "durnin_womersley4",
+      "guedes3",
+    ]);
   });
 });
 

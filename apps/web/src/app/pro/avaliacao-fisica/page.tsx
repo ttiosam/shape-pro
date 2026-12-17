@@ -41,7 +41,7 @@ export default async function AvaliacaoFisica({ searchParams }: { searchParams: 
     <main>
       <h1>Avaliação física</h1>
       <p className="suave">
-        Em 6 etapas: dados básicos, medidas, composição corporal, dobras cutâneas, fotos e revisão. Tudo é salvo enquanto você digita, inclusive sem
+        Em 7 etapas: dados básicos, protocolo, dobras cutâneas, medidas, composição corporal, fotos e revisão. Tudo é salvo enquanto você digita, inclusive sem
         internet, e você pode parar e continuar depois.
       </p>
       {erro && (

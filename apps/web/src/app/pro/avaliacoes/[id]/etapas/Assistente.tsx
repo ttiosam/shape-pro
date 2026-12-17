@@ -111,6 +111,8 @@ export function Assistente(props: {
   identificacao: Identificacao | null;
   testes: TesteBanco[];
   protocolos: ProtocoloBanco[];
+  /** Todos os protocolos de dobras do catálogo (aprovados ou não), na ordem de exibição. */
+  catalogoDobras: { codigo: string; nome: string; populacao: string }[];
   anterior: { id: string; realizada_em: string; respostas: AvaliacaoSessao["respostas"]; fotos: FotoAvaliacao[] } | null;
   etapaInicial: number;
 }) {
@@ -389,7 +391,7 @@ export function Assistente(props: {
       <nav className="passos-avaliacao" aria-label="Etapas da avaliação">
         <ol>
           {ETAPAS.map((e) => {
-            const s = e.numero === 6 ? (a.status === "rascunho" ? "vazia" : "completa") : progresso[e.numero].status;
+            const s = e.numero === 7 ? (a.status === "rascunho" ? "vazia" : "completa") : progresso[e.numero].status;
             return (
               <li key={e.numero}>
                 <button
@@ -485,111 +487,45 @@ export function Assistente(props: {
         {etapa === 2 && (
           <section className="pilha">
             <div className="cartao">
-              <h2>2. Medidas corporais</h2>
+              <h2>2. Protocolo</h2>
               <p className="suave">
-                Circunferências em centímetros, com fita métrica sem comprimir a pele. Deixe em branco o que não for medido. Os valores são
-                salvos sozinhos e podem ser editados até a finalização.
+                Escolha o protocolo de dobras cutâneas desta avaliação, de acordo com o perfil do aluno e a sua formação. As próximas etapas
+                pedem só os pontos de medida e os dados que o protocolo escolhido exige.
               </p>
-            </div>
-            {!antropo && <SemTeste nome="Antropometria" />}
-            {antropo &&
-              GRUPOS_PERIMETROS.map((g, i) => (
-                <div key={g.codigo} className="cartao">
-                  <h3>
-                    {String.fromCharCode(65 + i)}. {g.nome}
-                  </h3>
-                  <div className="grade-campos">
-                    {g.campos.map((codigo) => {
-                      const c = antropo.campos.find((x) => x.codigo === codigo);
-                      if (!c) return null;
-                      const rotulo = ROTULO_PERIMETRO[codigo] ?? c.rotulo;
-                      return c.lados ? (
-                        <div key={codigo} className="par-lados">
-                          <CampoMedida campo={{ ...c, rotulo: `${rotulo} direito` }} lado="D" {...campoProps("antropometria", antropo)} />
-                          <CampoMedida campo={{ ...c, rotulo: `${rotulo} esquerdo` }} lado="E" {...campoProps("antropometria", antropo)} />
-                        </div>
-                      ) : (
-                        <CampoMedida key={codigo} campo={{ ...c, rotulo }} lado="" {...campoProps("antropometria", antropo)} />
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            <Pendencias itens={pendenciasTexto("antropometria", antropo)} />
-          </section>
-        )}
-
-        {etapa === 3 && (
-          <section className="pilha">
-            <div className="cartao">
-              <h2>3. Composição corporal</h2>
-              <p className="suave">
-                Calculada a partir do peso, da altura e das circunferências. O % de gordura vem das dobras cutâneas (etapa 4) ou da
-                bioimpedância, se houver aparelho.
-              </p>
-              <TabelaIndicadores indicadores={indicadores} />
-              <p className="suave pequeno">
-                Massa livre de gordura inclui músculos, ossos, órgãos e água: não é a mesma coisa que massa muscular. Massa muscular só aparece
-                quando medida por um método próprio (aqui, o valor do aparelho de bioimpedância).
-              </p>
-            </div>
-            {bia ? (
-              <div className="cartao">
-                <h3>Bioimpedância (opcional)</h3>
-                <p className="suave">Digite os valores mostrados pelo aparelho. Eles ficam separados das dobras e nunca são misturados.</p>
-                <div className="grade-campos">
-                  {bia.campos.map((c) => (
-                    <CampoMedida key={c.codigo} campo={c} lado="" {...campoProps("bioimpedancia", bia)} />
-                  ))}
-                </div>
-                <Pendencias itens={pendenciasTexto("bioimpedancia", bia)} />
-              </div>
-            ) : (
-              <p className="suave">A bioimpedância ainda não foi aprovada pelo responsável técnico.</p>
-            )}
-          </section>
-        )}
-
-        {etapa === 4 && (
-          <section className="pilha">
-            <div className="cartao">
-              <h2>4. Dobras cutâneas</h2>
-              {props.protocolos.filter((p) => p.metodo === "dobras").length === 0 && (
-                <p className="aviso">Nenhum protocolo de dobras foi aprovado pelo responsável técnico ainda. Peça a aprovação em Protocolos.</p>
-              )}
+              {props.catalogoDobras.length === 0 && <p className="aviso">Nenhum protocolo de dobras cadastrado.</p>}
               <fieldset className="sem-borda">
-                <legend>Protocolo</legend>
+                <legend>Protocolo de dobras cutâneas</legend>
                 <div className="opcoes-protocolo">
-                  {props.protocolos
-                    .filter((p) => p.metodo === "dobras")
-                    .map((p) => {
-                      const temSexo = p.variantes.some((v) => v.sexo === sexo);
-                      return (
-                        <label key={p.codigo} className={`opcao ${protocolo === p.codigo ? "marcada" : ""}`}>
-                          <input
-                            type="radio"
-                            name="protocolo"
-                            value={p.codigo}
-                            disabled={!temSexo}
-                            checked={protocolo === p.codigo}
-                            onChange={() => {
-                              setProtocolo(p.codigo);
-                              iniciar(async () => {
-                                const r = await executar("salvarConfigComposicao", [a.id, [p.codigo], conversao, a.meta_percentual_gordura]);
-                                if (!r.erro) await salvarTesteAgora("dobras_cutaneas", dobrasT);
-                              });
-                            }}
-                          />
-                          <span>
-                            <strong>{p.nome}</strong>
-                            <span className="suave pequeno" style={{ display: "block" }}>
-                              {p.populacao}
-                              {!temSexo && ` · sem equação para o sexo ${sexo}`}
-                            </span>
+                  {props.catalogoDobras.map((c) => {
+                    const p = props.protocolos.find((x) => x.codigo === c.codigo);
+                    const temSexo = p ? p.variantes.some((v) => v.sexo === sexo) : false;
+                    const motivo = !p ? "aguardando aprovação do responsável técnico" : !temSexo ? `sem equação para o sexo ${sexo}` : null;
+                    return (
+                      <label key={c.codigo} className={`opcao ${protocolo === c.codigo ? "marcada" : ""} ${motivo ? "indisponivel" : ""}`}>
+                        <input
+                          type="radio"
+                          name="protocolo"
+                          value={c.codigo}
+                          disabled={!!motivo}
+                          checked={protocolo === c.codigo}
+                          onChange={() => {
+                            setProtocolo(c.codigo);
+                            iniciar(async () => {
+                              const r = await executar("salvarConfigComposicao", [a.id, [c.codigo], conversao, a.meta_percentual_gordura]);
+                              if (!r.erro) await salvarTesteAgora("dobras_cutaneas", dobrasT);
+                            });
+                          }}
+                        />
+                        <span>
+                          <strong>{c.nome}</strong>
+                          <span className="suave pequeno" style={{ display: "block" }}>
+                            {c.populacao}
+                            {motivo && ` · ${motivo}`}
                           </span>
-                        </label>
-                      );
-                    })}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </fieldset>
               {escolhido?.saida === "densidade" && (
@@ -611,6 +547,49 @@ export function Assistente(props: {
                     <option value="brozek">Brozek (1963)</option>
                   </select>
                 </label>
+              )}
+            </div>
+            {escolhido && variante && (
+              <div className="cartao">
+                <h3>O que será medido no {escolhido.nome}</h3>
+                <ol className="pequeno">
+                  {dobrasExigidas.map((d) => (
+                    <li key={d}>{DOBRAS[d as Dobra] ?? d}</li>
+                  ))}
+                </ol>
+                {variante.outrasMedidas.length > 0 && (
+                  <p className="suave pequeno">Também usa: {variante.outrasMedidas.map((m) => nomeMedida(m)).join(", ")}.</p>
+                )}
+                {variante.aviso && <p className="aviso">{variante.aviso}</p>}
+                <p className="suave pequeno">
+                  {escolhido.populacao} · versão {escolhido.versao} · {escolhido.referencia}
+                </p>
+                <button type="button" onClick={() => irPara(3)}>
+                  Seguir para as dobras →
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {etapa === 3 && (
+          <section className="pilha">
+            <div className="cartao">
+              <h2>3. Dobras cutâneas{escolhido ? ` · ${escolhido.nome}` : ""}</h2>
+              {!escolhido ? (
+                <>
+                  <p className="aviso">Escolha o protocolo na etapa 2 para ver os pontos de medida.</p>
+                  <button type="button" onClick={() => irPara(2)}>
+                    Escolher o protocolo
+                  </button>
+                </>
+              ) : (
+                <p className="suave">
+                  Pontos do protocolo escolhido.{" "}
+                  <button type="button" className="secundario" onClick={() => irPara(2)}>
+                    Trocar protocolo
+                  </button>
+                </p>
               )}
             </div>
 
@@ -643,7 +622,7 @@ export function Assistente(props: {
                     : variante.outrasMedidas
                         .map((m) => {
                           const v = m === "idade" ? idade : valores.antropometria[m];
-                          return `${nomeMedida(m)} ${v == null ? "(falta, preencha na etapa 1 ou 2)" : `(${num(v, m === "idade" ? 0 : 1)})`}`;
+                          return `${nomeMedida(m)} ${v == null ? "(falta, preencha na etapa 1 ou 4)" : `(${num(v, m === "idade" ? 0 : 1)})`}`;
                         })
                         .join(", ")}
                 </p>
@@ -687,10 +666,78 @@ export function Assistente(props: {
           </section>
         )}
 
+        {etapa === 4 && (
+          <section className="pilha">
+            <div className="cartao">
+              <h2>4. Medidas corporais</h2>
+              <p className="suave">
+                Circunferências em centímetros, com fita métrica sem comprimir a pele. Deixe em branco o que não for medido. Os valores são
+                salvos sozinhos e podem ser editados até a finalização.
+              </p>
+            </div>
+            {!antropo && <SemTeste nome="Antropometria" />}
+            {antropo &&
+              GRUPOS_PERIMETROS.map((g, i) => (
+                <div key={g.codigo} className="cartao">
+                  <h3>
+                    {String.fromCharCode(65 + i)}. {g.nome}
+                  </h3>
+                  <div className="grade-campos">
+                    {g.campos.map((codigo) => {
+                      const c = antropo.campos.find((x) => x.codigo === codigo);
+                      if (!c) return null;
+                      const rotulo = ROTULO_PERIMETRO[codigo] ?? c.rotulo;
+                      return c.lados ? (
+                        <div key={codigo} className="par-lados">
+                          <CampoMedida campo={{ ...c, rotulo: `${rotulo} direito` }} lado="D" {...campoProps("antropometria", antropo)} />
+                          <CampoMedida campo={{ ...c, rotulo: `${rotulo} esquerdo` }} lado="E" {...campoProps("antropometria", antropo)} />
+                        </div>
+                      ) : (
+                        <CampoMedida key={codigo} campo={{ ...c, rotulo }} lado="" {...campoProps("antropometria", antropo)} />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            <Pendencias itens={pendenciasTexto("antropometria", antropo)} />
+          </section>
+        )}
+
         {etapa === 5 && (
           <section className="pilha">
             <div className="cartao">
-              <h2>5. Registros fotográficos</h2>
+              <h2>5. Composição corporal</h2>
+              <p className="suave">
+                Calculada a partir do peso, da altura e das circunferências. O % de gordura vem das dobras cutâneas (etapa 3) ou da
+                bioimpedância, se houver aparelho.
+              </p>
+              <TabelaIndicadores indicadores={indicadores} />
+              <p className="suave pequeno">
+                Massa livre de gordura inclui músculos, ossos, órgãos e água: não é a mesma coisa que massa muscular. Massa muscular só aparece
+                quando medida por um método próprio (aqui, o valor do aparelho de bioimpedância).
+              </p>
+            </div>
+            {bia ? (
+              <div className="cartao">
+                <h3>Bioimpedância (opcional)</h3>
+                <p className="suave">Digite os valores mostrados pelo aparelho. Eles ficam separados das dobras e nunca são misturados.</p>
+                <div className="grade-campos">
+                  {bia.campos.map((c) => (
+                    <CampoMedida key={c.codigo} campo={c} lado="" {...campoProps("bioimpedancia", bia)} />
+                  ))}
+                </div>
+                <Pendencias itens={pendenciasTexto("bioimpedancia", bia)} />
+              </div>
+            ) : (
+              <p className="suave">A bioimpedância ainda não foi aprovada pelo responsável técnico.</p>
+            )}
+          </section>
+        )}
+
+        {etapa === 6 && (
+          <section className="pilha">
+            <div className="cartao">
+              <h2>6. Registros fotográficos</h2>
               <p className="suave">Frontal, lateral e posterior. Use a câmera do aparelho ou escolha da galeria.</p>
               <ul className="pequeno">
                 {ORIENTACOES_FOTO.map((o) => (
@@ -732,12 +779,12 @@ export function Assistente(props: {
           </section>
         )}
 
-        {etapa === 6 && (
+        {etapa === 7 && (
           <section className="pilha">
             <div className="cartao">
-              <h2>6. Revisão e finalização</h2>
+              <h2>7. Revisão e finalização</h2>
               <p className="suave">Confira os dados. Toque em uma etapa para corrigir.</p>
-              {([1, 2, 3, 4, 5] as const).map((n) => (
+              {([1, 2, 3, 4, 5, 6] as const).map((n) => (
                 <div key={n} className="revisao-etapa">
                   <div className="linha" style={{ justifyContent: "space-between" }}>
                     <strong>
@@ -819,7 +866,7 @@ export function Assistente(props: {
         <a className="botao secundario" href={`/pro/alunos/${a.aluno_id}`} onClick={() => irPara(etapa)}>
           Salvar e sair
         </a>
-        <button type="button" disabled={etapa === 6} onClick={() => irPara((etapa + 1) as NumeroEtapa)}>
+        <button type="button" disabled={etapa === 7} onClick={() => irPara((etapa + 1) as NumeroEtapa)}>
           Próxima →
         </button>
       </nav>
