@@ -52,9 +52,7 @@ export default async function PaginaComunidade({
 
   return (
     <main className="comunidade">
-      <p>
-        <Link href="/app/comunidade/grupos">← Comunidades</Link>
-      </p>
+      <Link href="/app/comunidade/grupos" className="voltar">← Comunidades</Link>
       <header className="comunidade-cartao grande" style={{ background: CORES_COMUNIDADE[c.cor] ?? CORES_COMUNIDADE.azul }}>
         <span className="sigla">{c.sigla}</span>
         <div className="comunidade-info">

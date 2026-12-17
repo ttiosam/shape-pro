@@ -47,9 +47,7 @@ export default async function PaginaSimulador() {
     });
   return (
     <main>
-      <p>
-        <Link href="/admin">← Painel</Link>
-      </p>
+      <Link href="/admin" className="voltar">← Painel</Link>
       <h1>Simulador de margem por plano</h1>
       <p className="suave">
         Valores por cliente e por mês. Preços e quantidade de assinantes vêm do cadastro; coins emitidos e taxa de resgate vêm dos últimos 90

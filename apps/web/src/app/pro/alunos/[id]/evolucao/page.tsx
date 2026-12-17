@@ -7,7 +7,7 @@ export default async function EvolucaoAluno({ params }: { params: Promise<{ id: 
   const { id } = await params;
   return (
     <main>
-      <Link href={`/pro/alunos/${id}`}>Voltar ao aluno</Link>
+      <Link href={`/pro/alunos/${id}`} className="voltar">← Voltar ao aluno</Link>
       <h1>Evolução</h1>
       <PainelEvolucao alunoId={id} />
     </main>

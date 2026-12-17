@@ -132,7 +132,7 @@ export default async function MeusAlunos({ searchParams }: { searchParams: Promi
               ))}
             </ul>
           )}
-          <Link href="/pro/agenda">Abrir agenda</Link>
+          <Link href="/pro/agenda" className="botao secundario">Abrir agenda</Link>
         </section>
         <section className="cartao">
           <h2 style={{ marginTop: 0 }}>Feedbacks para ler</h2>

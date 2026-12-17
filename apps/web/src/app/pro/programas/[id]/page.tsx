@@ -63,7 +63,7 @@ export default async function Programa({ params }: { params: Promise<{ id: strin
 
   return (
     <main>
-      <Link href={`/pro/alunos/${p.aluno_id}`}>Voltar para {p.aluno_nome}</Link>
+      <Link href={`/pro/alunos/${p.aluno_id}`} className="voltar">← Voltar para {p.aluno_nome}</Link>
       <EditorPrograma
         id={id}
         alunoId={p.aluno_id}

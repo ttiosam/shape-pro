@@ -20,7 +20,7 @@ export default async function Paciente({ params }: { params: Promise<{ id: strin
   ]);
   return (
     <main>
-      <Link href="/nutri">Meus pacientes</Link>
+      <Link href="/nutri" className="voltar">← Meus pacientes</Link>
       <h1>{p.nome}</h1>
       <p className="suave">
         {p.idade} anos · {p.sexo} · somente leitura

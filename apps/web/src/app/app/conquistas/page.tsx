@@ -75,9 +75,7 @@ export default async function Conquistas({ searchParams }: { searchParams: Promi
 
   return (
     <main>
-      <p>
-        <Link href="/app">← Minha área</Link>
-      </p>
+      <Link href="/app" className="voltar">← Minha área</Link>
       <h1>Conquistas</h1>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {ok && <p className="aviso">{ok}</p>}

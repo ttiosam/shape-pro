@@ -12,7 +12,7 @@ export default async function RelatorioExecucao({ params }: { params: Promise<{ 
   const r = data as Relatorio;
   return (
     <main>
-      <Link href={`/pro/alunos/${r.aluno_id}`}>Voltar para {r.aluno_nome}</Link>
+      <Link href={`/pro/alunos/${r.aluno_id}`} className="voltar">← Voltar para {r.aluno_nome}</Link>
       <h1>
         {r.treino_nome} · {r.aluno_nome}
       </h1>

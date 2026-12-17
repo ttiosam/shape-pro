@@ -46,7 +46,7 @@ export default async function AcessoNutricionista({ searchParams }: { searchPara
 
   return (
     <main>
-      <Link href="/app/privacidade">Privacidade e consentimentos</Link>
+      <Link href="/app/privacidade" className="voltar">← Privacidade e consentimentos</Link>
       <h1>Nutricionista parceiro</h1>
       <p>
         Você pode deixar um nutricionista parceiro da SHAPE ver suas avaliações, sua evolução e seus treinos. Ele só lê: não altera nada e não

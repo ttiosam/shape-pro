@@ -13,16 +13,14 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
     return (
       <main>
         <p>Escolha uma conquista no seu perfil ou no feed para gerar o card.</p>
-        <Link href="/app/perfil">Ir para o perfil</Link>
+        <Link href="/app/perfil" className="botao secundario">Ir para o perfil</Link>
       </main>
     );
   }
   const src = `/app/comunidade/stories/imagem?${q}`;
   return (
     <main className="stories">
-      <p>
-        <Link href="/app/comunidade">← Comunidade</Link>
-      </p>
+      <Link href="/app/comunidade" className="voltar">← Comunidade</Link>
       <h1>Mostre sua conquista</h1>
       <p className="suave">O card tem só o seu nome, foto e números de constância. Nada de medidas ou dados de saúde.</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}

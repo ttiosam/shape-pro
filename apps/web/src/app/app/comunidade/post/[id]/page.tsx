@@ -41,9 +41,9 @@ export default async function PaginaPost({
 
   return (
     <main className="comunidade">
-      <p>
-        <Link href={post.comunidade_id ? `/app/comunidade/${post.comunidade_id}` : "/app/comunidade"}>← Voltar</Link>
-      </p>
+      <Link href={post.comunidade_id ? `/app/comunidade/${post.comunidade_id}` : "/app/comunidade"} className="voltar">
+        ← Voltar
+      </Link>
       <Avisos erro={erro} ok={ok} />
       <CartaoPost post={post} eu={eu.id} voltar={voltar} />
 

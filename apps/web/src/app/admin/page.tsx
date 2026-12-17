@@ -98,7 +98,7 @@ export default async function PainelAdmin() {
         </tbody>
       </table>
       <p>
-        <Link href="/admin/simulador">Simular a margem por plano</Link>
+        <Link href="/admin/simulador" className="botao secundario">Simular a margem por plano</Link>
       </p>
 
       <h2>Operação</h2>
