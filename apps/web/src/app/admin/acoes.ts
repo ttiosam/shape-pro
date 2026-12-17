@@ -4,20 +4,55 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { core, exigirPapel } from "@/lib/dados";
 
-function voltarCom(caminho: string, erro?: string): never {
-  redirect(erro ? `${caminho}?erro=${encodeURIComponent(erro)}` : caminho);
+function voltarCom(caminho: string, erro?: string, ok?: string): never {
+  if (erro) redirect(`${caminho}?erro=${encodeURIComponent(erro)}`);
+  redirect(ok ? `${caminho}?ok=${encodeURIComponent(ok)}` : caminho);
+}
+
+/** Volta para a página de onde o formulário veio (só dentro do admin). */
+function destino(form: FormData, padrao: string): string {
+  const v = String(form.get("voltar") ?? "");
+  return /^\/admin\/[a-z0-9/-]*$/i.test(v) ? v : padrao;
+}
+
+export async function definirTipoConta(form: FormData) {
+  await exigirPapel("admin");
+  const usuario = String(form.get("usuario"));
+  const { error } = await (await core()).rpc("definir_tipo_conta", {
+    p_usuario: usuario,
+    p_tipo: String(form.get("tipo") ?? ""),
+    p_registro: String(form.get("registro") ?? "") || null,
+    p_uf: String(form.get("uf") ?? "") || null,
+    p_motivo: String(form.get("motivo") ?? "") || null,
+  });
+  revalidatePath("/admin/usuarios");
+  revalidatePath("/admin/profissionais");
+  voltarCom(destino(form, "/admin/usuarios"), error?.message, "Tipo de conta salvo.");
+}
+
+export async function encerrarAvaliador(form: FormData) {
+  await exigirPapel("admin");
+  const { error } = await (await core()).rpc("encerrar_vinculo_avaliador", {
+    p_aluno: String(form.get("aluno")),
+    p_profissional: String(form.get("profissional")),
+  });
+  revalidatePath("/admin/usuarios");
+  voltarCom(destino(form, "/admin/usuarios"), error?.message, "Avaliador removido.");
 }
 
 export async function ativarAssinatura(form: FormData) {
   await exigirPapel("admin");
+  const [plano, periodicidade] = form.get("opcao")
+    ? String(form.get("opcao")).split(":")
+    : [String(form.get("plano")), String(form.get("periodicidade"))];
   const { error } = await (await core()).rpc("ativar_assinatura_manual", {
     p_usuario: String(form.get("usuario")),
-    p_plano_codigo: String(form.get("plano")),
-    p_periodicidade: String(form.get("periodicidade")),
+    p_plano_codigo: plano,
+    p_periodicidade: periodicidade,
     p_observacao: String(form.get("observacao") ?? "") || null,
   });
   revalidatePath("/admin/usuarios");
-  voltarCom("/admin/usuarios", error?.message);
+  voltarCom(destino(form, "/admin/usuarios"), error?.message, "Plano ativado.");
 }
 
 export async function cancelarAssinatura(form: FormData) {
@@ -27,7 +62,7 @@ export async function cancelarAssinatura(form: FormData) {
     p_motivo: String(form.get("motivo") ?? "") || null,
   });
   revalidatePath("/admin/usuarios");
-  voltarCom("/admin/usuarios", error?.message);
+  voltarCom(destino(form, "/admin/usuarios"), error?.message, "Plano cancelado.");
 }
 
 export async function definirPapel(form: FormData) {
@@ -47,7 +82,7 @@ export async function vincularAluno(form: FormData) {
     p_profissional: String(form.get("profissional")),
   });
   revalidatePath("/admin/usuarios");
-  voltarCom("/admin/usuarios", error?.message);
+  voltarCom(destino(form, "/admin/usuarios"), error?.message, "Profissional vinculado.");
 }
 
 export async function liberarAcessoProfissional(form: FormData) {
@@ -68,7 +103,7 @@ export async function definirStatusCref(form: FormData) {
     p_status: String(form.get("status")),
   });
   revalidatePath("/admin/profissionais");
-  voltarCom("/admin/profissionais", error?.message);
+  voltarCom(destino(form, "/admin/profissionais"), error?.message, "Status do registro salvo.");
 }
 
 export async function salvarLimiteAlunos(form: FormData) {
@@ -80,7 +115,7 @@ export async function salvarLimiteAlunos(form: FormData) {
     .update({ limite_alunos: limite })
     .eq("usuario_id", String(form.get("profissional")));
   revalidatePath("/admin/profissionais");
-  voltarCom("/admin/profissionais", error?.message);
+  voltarCom(destino(form, "/admin/profissionais"), error?.message, "Limite de alunos salvo.");
 }
 
 function reaisParaCentavos(valor: FormDataEntryValue | null): number | null {
@@ -117,5 +152,5 @@ export async function definirResponsavelTecnico(form: FormData) {
     p_valor: form.get("valor") === "true",
   });
   revalidatePath("/admin/profissionais");
-  voltarCom("/admin/profissionais", error?.message);
+  voltarCom(destino(form, "/admin/profissionais"), error?.message, "Responsável técnico atualizado.");
 }

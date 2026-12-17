@@ -106,7 +106,7 @@ export default async function PainelAdmin() {
         <Indicador rotulo="Avaliações assinadas no mês" valor={p.avaliacoes_mes} />
         <Indicador rotulo="Treinos concluídos no mês" valor={p.treinos_mes} />
         <Indicador rotulo="Profissionais com CREF ativo" valor={p.profissionais_ativos} />
-        <Indicador rotulo="Assinantes sem profissional" valor={p.clientes_sem_profissional} nota="vincule em Usuários" />
+        <Indicador rotulo="Assinantes sem profissional" valor={p.clientes_sem_profissional} nota="vincule em Pessoas e planos" />
         <Indicador rotulo="Cupons usados no mês" valor={p.cupons_mes} />
       </div>
 
