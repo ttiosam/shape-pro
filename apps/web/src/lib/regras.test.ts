@@ -66,3 +66,24 @@ describe("registros profissionais", () => {
     );
   });
 });
+
+describe("tipo de conta no admin", () => {
+  it("lê o tipo pelo papel e pelo conselho", async () => {
+    const { tipoDaConta } = await import("./regras");
+    expect(tipoDaConta("cliente")).toBe("cliente");
+    expect(tipoDaConta("profissional", { conselho: "CRM" })).toBe("CRM");
+    expect(tipoDaConta("profissional", null)).toBe("CREF");
+    expect(tipoDaConta("profissional", { conselho: "LIBERADO_ADMIN" })).toBe("LIBERADO_ADMIN");
+    expect(tipoDaConta("medico")).toBeNull();
+  });
+
+  it("monta as opções de plano só com o que tem preço", async () => {
+    const { opcoesAtivacao } = await import("./regras");
+    const r = opcoesAtivacao([
+      { codigo: "avulsa", nome: "Avaliação avulsa", preco_avulso_centavos: 20000, preco_mensal_centavos: null, preco_anual_mensal_centavos: null, dias_acesso_avulso: 30 },
+      { codigo: "evolucao", nome: "Evolução", preco_avulso_centavos: null, preco_mensal_centavos: 11900, preco_anual_mensal_centavos: 9900 },
+    ]);
+    expect(r.map((o) => o.valor)).toEqual(["avulsa:avulsa", "evolucao:mensal", "evolucao:anual"]);
+    expect(r[0]?.rotulo).toBe("Avaliação avulsa (30 dias)");
+  });
+});

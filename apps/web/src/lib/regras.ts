@@ -67,10 +67,57 @@ export function registroDoCadastro(p: { conselho?: string | null; cref: string |
 }
 
 export const NOMES_PAPEL: Record<string, string> = {
-  cliente: "Cliente",
-  profissional: "Profissional de Educação Física",
+  cliente: "Aluno",
+  profissional: "Profissional",
   nutricionista: "Nutricionista parceiro",
   medico: "Médico parceiro",
   atendente: "Atendente da loja",
   admin: "Administrador SHAPE",
 };
+
+/**
+ * Tipos de conta que o administrador escolhe numa pessoa (core.definir_tipo_conta).
+ * Os quatro conselhos e a liberação sem registro viram papel "profissional".
+ */
+export const TIPOS_CONTA = {
+  cliente: { nome: "Aluno", grupo: "aluno", descricao: "Usa o app, faz avaliações e treinos. Pode ter um plano e um profissional." },
+  CREF: { nome: "Educador físico (CREF)", grupo: "profissional", descricao: "Avalia e prescreve treino. Único que pode ser o profissional principal do aluno." },
+  CRM: { nome: "Médico (CRM)", grupo: "profissional", descricao: "Faz avaliação física dos alunos vinculados. Não prescreve treino." },
+  CREFITO: { nome: "Fisioterapeuta (CREFITO)", grupo: "profissional", descricao: "Faz avaliação física dos alunos vinculados. Não prescreve treino." },
+  CRN: { nome: "Nutricionista (CRN)", grupo: "profissional", descricao: "Faz avaliação física dos alunos vinculados. Não prescreve treino." },
+  LIBERADO_ADMIN: { nome: "Profissional sem registro", grupo: "profissional", descricao: "Liberação manual (ex.: fisiologista da loja). Avalia, mas não prescreve treino. Exige motivo." },
+  nutricionista: { nome: "Nutricionista parceiro", grupo: "equipe", descricao: "Vê só os dados que o aluno decidir compartilhar, na área de nutrição." },
+  atendente: { nome: "Atendente da loja", grupo: "equipe", descricao: "Usa o caixa da loja." },
+  admin: { nome: "Administrador", grupo: "equipe", descricao: "Acesso total ao modo administrador." },
+} as const;
+export type TipoConta = keyof typeof TIPOS_CONTA;
+
+/** Tipo de conta atual de uma pessoa a partir do papel e do cadastro de profissional. */
+export function tipoDaConta(papel: string, prof?: { conselho?: string | null } | null): TipoConta | null {
+  if (papel === "profissional") {
+    const c = prof?.conselho ?? "CREF";
+    return c in TIPOS_CONTA ? (c as TipoConta) : "CREF";
+  }
+  return papel in TIPOS_CONTA ? (papel as TipoConta) : null;
+}
+
+/** Opções de ativação manual: cada plano com cada periodicidade que tem preço. */
+export function opcoesAtivacao(planos: {
+  codigo: string;
+  nome: string;
+  preco_avulso_centavos: number | null;
+  preco_mensal_centavos: number | null;
+  preco_anual_mensal_centavos: number | null;
+  dias_acesso_avulso?: number | null;
+}[]): { valor: string; plano: string; periodicidade: "avulsa" | "mensal" | "anual"; rotulo: string; centavos: number }[] {
+  const r: ReturnType<typeof opcoesAtivacao> = [];
+  for (const p of planos) {
+    if (p.preco_avulso_centavos != null)
+      r.push({ valor: `${p.codigo}:avulsa`, plano: p.codigo, periodicidade: "avulsa", rotulo: `${p.nome} (${p.dias_acesso_avulso ?? 30} dias)`, centavos: p.preco_avulso_centavos });
+    if (p.preco_mensal_centavos != null)
+      r.push({ valor: `${p.codigo}:mensal`, plano: p.codigo, periodicidade: "mensal", rotulo: `${p.nome} mensal`, centavos: p.preco_mensal_centavos });
+    if (p.preco_anual_mensal_centavos != null)
+      r.push({ valor: `${p.codigo}:anual`, plano: p.codigo, periodicidade: "anual", rotulo: `${p.nome} anual`, centavos: p.preco_anual_mensal_centavos });
+  }
+  return r;
+}
