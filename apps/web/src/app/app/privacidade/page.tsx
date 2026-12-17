@@ -119,7 +119,9 @@ export default async function Privacidade({ searchParams }: { searchParams: Prom
 
       <h2>Nutricionista parceiro</h2>
       <p>
-        <Link href="/app/privacidade/nutricionista">Ver e controlar quem tem acesso aos seus dados</Link>
+        <Link href="/app/privacidade/nutricionista" className="botao secundario">
+          Ver e controlar quem tem acesso aos seus dados
+        </Link>
       </p>
 
       <h2>Histórico de aceites</h2>

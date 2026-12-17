@@ -15,7 +15,7 @@ export default async function ChatProfissional({ params }: { params: Promise<{ a
   const { data: msgs } = await eng.rpc("ler_mensagens", { p_conversa: c.conversa_id });
   return (
     <main>
-      <Link href={`/pro/alunos/${alunoId}`}>Ficha de {c.outro_nome}</Link>
+      <Link href={`/pro/alunos/${alunoId}`} className="voltar">← Ficha de {c.outro_nome}</Link>
       <h1>Mensagens com {c.outro_nome}</h1>
       <Chat
         conversa={c.conversa_id}

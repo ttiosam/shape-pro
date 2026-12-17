@@ -28,7 +28,9 @@ body {
   font-family: var(--fonte);
   line-height: 1.5;
 }
-a { color: var(--cor-destaque); }
+a { color: var(--cor-destaque); font-weight: 600; text-decoration: none; text-underline-offset: 3px; }
+a:hover { text-decoration: underline; }
+a.botao:hover, a.pilula:hover, a.voltar:hover, a.botao-topo:hover, .menu-lateral a:hover, .lista-pessoas a:hover, .cartao-cor:hover, .cartao.mini:hover, .atalho:hover, .nav-item:hover { text-decoration: none; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-family: var(--fonte-titulo); font-weight: 400; text-transform: uppercase; font-size: 2.2rem; line-height: 1.05; margin: 0 0 8px; }
 h2 { font-size: 1.25rem; margin: 32px 0 12px; }
@@ -225,7 +227,7 @@ progress {
 .aviso-ok { color: var(--cor-claro); }
 fieldset.sem-borda { border: 0; padding: 0; margin: 0; display: grid; gap: 14px; min-width: 0; }
 fieldset[hidden] { display: none; }
-a:hover { color: var(--cor-claro); }
+a:not([class]):hover { color: var(--cor-claro); }
 button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid var(--cor-claro); outline-offset: 2px; }
 .botao.escuro, button.escuro { background: var(--cor-fundo); color: var(--cor-destaque); }
 .botao.contorno-escuro, button.contorno-escuro { background: transparent; color: var(--cor-fundo); border: 2px solid var(--cor-fundo); }
@@ -476,7 +478,7 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 /* Telas do admin: blocos numerados, um assunto por vez */
 .cabecalho-pagina { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .cabecalho-pagina p { margin: 0; }
-.voltar { display: inline-block; margin-bottom: 8px; font-size: 0.9rem; }
+
 .secao-admin { display: grid; gap: 14px; margin-bottom: 18px; }
 .secao-admin > header { display: flex; align-items: center; gap: 12px; }
 .secao-admin > header h2 { margin: 0; }
@@ -519,3 +521,18 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 }
 .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
 .ok-msg { color: var(--cor-claro); }
+
+/* Botão do topo e links de voltar */
+.botao-topo {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px;
+  border-radius: 999px; background: var(--cor-superficie); color: var(--cor-texto);
+  font-weight: 700; font-size: 0.95rem; border: 1px solid var(--cor-superficie-2);
+}
+.botao-topo svg { color: var(--cor-destaque); }
+.botao-topo:hover { background: var(--cor-superficie-2); }
+.voltar {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  margin-bottom: 12px; border-radius: 999px; background: var(--cor-superficie); color: var(--cor-texto);
+  font-size: 0.9rem; font-weight: 600;
+}
+.voltar:hover { background: var(--cor-superficie-2); }

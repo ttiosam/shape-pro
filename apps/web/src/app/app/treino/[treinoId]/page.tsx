@@ -12,7 +12,7 @@ export default async function ExecutarTreino({ params }: { params: Promise<{ tre
   if (!programa || !treino) redirect("/app/treino");
   return (
     <main>
-      <Link href="/app/treino">Voltar para o programa</Link>
+      <Link href="/app/treino" className="voltar">← Voltar para o programa</Link>
       <h1>{treino.nome}</h1>
       <p className="suave">
         {programa.nome} · prescrito por {programa.assinatura_nome} · CREF {programa.assinatura_cref}

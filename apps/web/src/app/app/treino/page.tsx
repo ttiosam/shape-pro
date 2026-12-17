@@ -30,7 +30,7 @@ export default async function MeuTreino() {
         <p className="suave">
           Você ainda não tem um treino publicado. O seu profissional monta o programa depois da avaliação física.
         </p>
-        <Link href="/app">Voltar</Link>
+        <Link href="/app" className="voltar">← Voltar</Link>
       </main>
     );
   }

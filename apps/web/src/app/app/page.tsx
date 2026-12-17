@@ -245,7 +245,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <section>
         <div className="linha" style={{ justifyContent: "space-between" }}>
           <h2>Comunidade</h2>
-          <Link href="/app/comunidade">Ver tudo</Link>
+          <Link href="/app/comunidade" className="pilula">Ver tudo →</Link>
         </div>
         {ultimoPost ? (
           <CartaoPost post={ultimoPost} eu={usuario.id} compacto />

@@ -14,7 +14,7 @@ export default async function ChatAluno() {
       <main>
         <h1>Mensagens</h1>
         <p className="suave">Você ainda não tem um profissional responsável. Ele é definido depois da avaliação física.</p>
-        <Link href="/app">Voltar</Link>
+        <Link href="/app" className="voltar">← Voltar</Link>
       </main>
     );
   }
