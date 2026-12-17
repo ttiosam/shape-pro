@@ -1,5 +1,5 @@
 /**
- * Módulo "Avaliação Física": organização em 6 etapas, indicadores de
+ * Módulo "Avaliação Física": organização em 7 etapas, indicadores de
  * composição corporal e comparação entre duas avaliações.
  * Funções puras, usadas no navegador (assistente) e no servidor (comparação e PDF).
  *
@@ -15,12 +15,25 @@ import { consolidarRespostas, respostasDoTeste, type Resposta } from "./avaliaca
 
 export const ETAPAS = [
   { numero: 1, nome: "Dados básicos" },
-  { numero: 2, nome: "Medidas corporais" },
-  { numero: 3, nome: "Composição corporal" },
-  { numero: 4, nome: "Dobras cutâneas" },
-  { numero: 5, nome: "Registros fotográficos" },
-  { numero: 6, nome: "Revisão e finalização" },
+  { numero: 2, nome: "Protocolo" },
+  { numero: 3, nome: "Dobras cutâneas" },
+  { numero: 4, nome: "Medidas corporais" },
+  { numero: 5, nome: "Composição corporal" },
+  { numero: 6, nome: "Registros fotográficos" },
+  { numero: 7, nome: "Revisão e finalização" },
 ] as const;
+
+/** Protocolos de dobras oferecidos primeiro na etapa 2, nesta ordem (pedido de Sam). */
+export const PROTOCOLOS_DOBRAS_PRINCIPAIS = ["jp7", "jp3", "faulkner4", "petroski4", "yuhasz6"] as const;
+
+/** Ordena o catálogo de dobras: os principais na ordem acima, depois os demais por nome. */
+export function ordenarProtocolosDobras<T extends { codigo: string; nome: string }>(lista: T[]): T[] {
+  const pos = (c: string) => {
+    const i = (PROTOCOLOS_DOBRAS_PRINCIPAIS as readonly string[]).indexOf(c);
+    return i === -1 ? PROTOCOLOS_DOBRAS_PRINCIPAIS.length : i;
+  };
+  return [...lista].sort((a, b) => pos(a.codigo) - pos(b.codigo) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
 
 export type NumeroEtapa = (typeof ETAPAS)[number]["numero"];
 
@@ -123,11 +136,11 @@ export function progressoEtapas(e: EstadoAvaliacao): Record<NumeroEtapa, { statu
   const temComposicao = e.biaPercentual != null || (e.protocolos.length > 0 && e.dobrasExigidas.every((d) => e.dobrasMedidas[d] != null));
   const composicao: string[] = [];
   if (e.antropometria.massa == null || e.antropometria.estatura == null) composicao.push("peso e altura (etapa 1)");
-  if (e.antropometria.perimetro_cintura == null || e.antropometria.perimetro_quadril == null) composicao.push("cintura e quadril (etapa 2)");
-  if (!temComposicao) composicao.push("% de gordura (dobras na etapa 4 ou bioimpedância)");
+  if (e.antropometria.perimetro_cintura == null || e.antropometria.perimetro_quadril == null) composicao.push("cintura e quadril (etapa 4)");
+  if (!temComposicao) composicao.push("% de gordura (dobras na etapa 3 ou bioimpedância)");
 
   const dobras: string[] = [];
-  if (e.protocolos.length === 0) dobras.push("escolher o protocolo");
+  if (e.protocolos.length === 0) dobras.push("escolher o protocolo na etapa 2");
   for (const d of e.dobrasExigidas) if (e.dobrasMedidas[d] == null) dobras.push(d);
 
   const fotos = e.consentimentoFotos ? VISTAS_FOTO.filter((v) => !e.fotosPorVista[v.codigo]).map((v) => `foto ${v.nome.toLowerCase()}`) : [];
@@ -135,17 +148,18 @@ export function progressoEtapas(e: EstadoAvaliacao): Record<NumeroEtapa, { statu
   const totalComp = 3;
   return {
     1: { status: st(4 - basicos.length, 4), faltando: basicos },
-    2: { status: st(totalPer - perimetros.length, totalPer), faltando: perimetros },
-    3: { status: st(totalComp - composicao.length, totalComp), faltando: composicao },
-    4: {
+    2: { status: e.protocolos.length > 0 ? "completa" : "vazia", faltando: e.protocolos.length > 0 ? [] : ["escolher o protocolo"] },
+    4: { status: st(totalPer - perimetros.length, totalPer), faltando: perimetros },
+    5: { status: st(totalComp - composicao.length, totalComp), faltando: composicao },
+    3: {
       status: e.protocolos.length === 0 ? "vazia" : st(e.dobrasExigidas.length - (dobras.length), e.dobrasExigidas.length || 1),
       faltando: dobras,
     },
-    5: {
+    6: {
       status: !e.consentimentoFotos ? "vazia" : st(VISTAS_FOTO.length - fotos.length, VISTAS_FOTO.length),
       faltando: e.consentimentoFotos ? fotos : ["o aluno não autorizou fotos"],
     },
-    6: { status: "vazia", faltando: [] },
+    7: { status: "vazia", faltando: [] },
   };
 }
 

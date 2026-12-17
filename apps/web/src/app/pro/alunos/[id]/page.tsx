@@ -187,7 +187,7 @@ export default async function Aluno({
           <h2>Avaliar</h2>
           <div className="cartao linha" style={{ maxWidth: 720, marginBottom: 12 }}>
             <form action={novaAvaliacaoFisica}>
-              <button>Nova avaliação física (6 etapas)</button>
+              <button>Nova avaliação física</button>
             </form>
             {((avaliacoes.data ?? []) as Avaliacao[]).some((a) => a.status === "assinada") && (
               <Link className="botao secundario" href={`/pro/alunos/${id}/comparar`}>

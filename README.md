@@ -6,14 +6,16 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 
 ## Estado atual: MVP completo (etapas 0 a 9)
 
-### Avaliação Física (módulo em 6 etapas)
+### Avaliação Física (módulo em 7 etapas)
 
 - Área `/pro/avaliacao-fisica`: nova avaliação por aluno, "continuar de onde parou" e acesso ao histórico.
 - Assistente em `/pro/avaliacoes/[id]/etapas` para celular e tablet: 1. dados básicos (data e hora, idade calculada
-  na data, sexo do protocolo, altura e peso), 2. circunferências em grupos (tronco, membros superiores e inferiores, com
-  direito e esquerdo), 3. composição corporal (IMC, RCQ, RCE, massa de gordura, massa livre de gordura; massa muscular só
-  da bioimpedância), 4. dobras cutâneas (protocolo, pontos anatômicos, 3 medidas por ponto, equação e versão),
-  5. fotos frontal, lateral e posterior com orientação de enquadramento, 6. revisão, observações e assinatura.
+  na data, sexo do protocolo, altura e peso), 2. protocolo (o profissional escolhe, em cada avaliação, entre Pollock 7,
+  Pollock 3, Faulkner 4, Petroski 4 e Yuhasz 6, além dos demais aprovados; os que aguardam o RT aparecem desabilitados),
+  3. dobras cutâneas só nos pontos do protocolo escolhido (pontos anatômicos, 3 medidas por ponto, equação e versão),
+  4. circunferências em grupos (tronco, membros superiores e inferiores, com direito e esquerdo), 5. composição corporal
+  (IMC, RCQ, RCE, massa de gordura, massa livre de gordura; massa muscular só da bioimpedância), 6. fotos frontal,
+  lateral e posterior com orientação de enquadramento, 7. revisão, observações e assinatura.
 - Salvamento automático (também sem internet, pela fila do aparelho), indicadores de preenchimento e validação de faixa.
 - Comparação de duas avaliações em `/pro/alunos/[id]/comparar` e `/app/avaliacoes/comparar`: diferenças com ▲ ▼ =,
   sem julgar melhora ou piora; fotos lado a lado e linha do tempo.
