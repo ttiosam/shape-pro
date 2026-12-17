@@ -434,20 +434,35 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
   display: grid; gap: 18px; padding: 24px 12px 24px 16px; border-right: 1px solid var(--cor-borda);
 }
 .nav-admin-titulo { font-family: var(--fonte-titulo); text-transform: uppercase; font-size: 1.1rem; color: var(--cor-claro); }
-.nav-admin-grupo { display: grid; gap: 2px; }
-.nav-admin-grupo .rotulo { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; margin: 0 0 4px 10px; }
-.nav-admin-grupo a { color: var(--cor-texto); text-decoration: none; padding: 8px 10px; border-radius: 12px; font-size: 0.95rem; }
-.nav-admin-grupo a:hover { background: var(--cor-superficie); }
-.nav-admin-grupo a.ativo { background: var(--cor-destaque); color: var(--cor-destaque-texto); font-weight: 700; }
+.nav-admin-grupo {
+  --cor-grupo: var(--cor-destaque);
+  display: grid; gap: 2px; padding: 10px 8px 8px; border-radius: 16px;
+  background: color-mix(in srgb, var(--cor-grupo) 7%, transparent);
+  border-left: 3px solid var(--cor-grupo);
+}
+.nav-admin-cabeca { display: flex; align-items: center; gap: 8px; margin: 0 0 6px 4px; }
+.nav-admin-cabeca > span:last-child { display: grid; }
+.nav-admin-icone {
+  width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; font-size: 0.75rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cor-grupo); color: var(--cor-fundo);
+}
+.nav-admin-grupo .rotulo { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.74rem; font-weight: 700; color: var(--cor-grupo); }
+.nav-admin-dica { font-size: 0.72rem; color: var(--cor-texto-suave); line-height: 1.2; }
+.nav-admin-grupo a { color: var(--cor-texto); text-decoration: none; padding: 7px 10px 7px 36px; border-radius: 10px; font-size: 0.95rem; }
+.nav-admin-grupo a:hover { background: color-mix(in srgb, var(--cor-grupo) 16%, transparent); }
+.nav-admin-grupo a.ativo { background: var(--cor-grupo); color: var(--cor-fundo); font-weight: 700; }
 @media (max-width: 800px) {
   .admin { grid-template-columns: 1fr; }
   .nav-admin {
     position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--cor-borda);
     display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; white-space: nowrap;
   }
-  .nav-admin-titulo, .nav-admin-grupo .rotulo { display: none; }
-  .nav-admin-grupo { display: flex; gap: 6px; }
-  .nav-admin-grupo a { background: var(--cor-superficie); }
+  .nav-admin-titulo, .nav-admin-dica { display: none; }
+  .nav-admin-grupo { display: flex; align-items: center; gap: 6px; padding: 6px; flex-shrink: 0; }
+  .nav-admin-cabeca { margin: 0 2px; }
+  .nav-admin-grupo .rotulo { display: none; }
+  .nav-admin-grupo a { padding: 7px 12px; }
 }
 
 /* Telas do admin: blocos numerados, um assunto por vez */
