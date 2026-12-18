@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { engajamento, usuarioAtual } from "@/lib/dados";
+import { redirect } from "next/navigation";
+import { core, engajamento, usuarioAtual } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
 import { publicarConquista, salvarConfigSocial } from "@/lib/comunidade-acoes";
 import { SeloConquista } from "@/components/CartaoPost";
@@ -19,16 +20,36 @@ interface Compartilhavel {
   publicada: boolean;
 }
 
+interface Loja {
+  id: string;
+  nome: string;
+  cidade: string | null;
+  uf: string | null;
+}
+
+async function salvarLoja(form: FormData) {
+  "use server";
+  const { error } = await (await core()).rpc("definir_loja_referencia", { p_loja: String(form.get("loja") ?? "") });
+  redirect(`/app/perfil?${error ? `erro=${encodeURIComponent(error.message)}` : "ok=Loja de referência salva."}`);
+}
+
+const nomeLoja = (l: Loja) => `${l.nome}${l.cidade ? ` · ${l.cidade}${l.uf ? `/${l.uf}` : ""}` : ""}`;
+
 export default async function Perfil({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
   const { erro, ok } = await searchParams;
   const usuario = await usuarioAtual();
   const eng = await engajamento();
   const cliente = usuario.papel === "cliente";
-  const [{ data: painel }, { data: conquistas }, { data: config }] = await Promise.all([
+  const db = await core();
+  const [{ data: painel }, { data: conquistas }, { data: config }, { data: lojasR }, { data: minhaLoja }] = await Promise.all([
     cliente ? eng.rpc("meu_painel") : Promise.resolve({ data: null }),
     eng.rpc("minhas_conquistas_compartilhaveis"),
     eng.from("config_social").select("postar_conquistas").eq("usuario_id", usuario.id).maybeSingle(),
+    cliente ? db.from("loja").select("id, nome, cidade, uf").eq("ativa", true).order("nome") : Promise.resolve({ data: [] }),
+    db.from("usuario").select("loja_referencia_id").eq("id", usuario.id).maybeSingle(),
   ]);
+  const lojas = (lojasR ?? []) as Loja[];
+  const lojaAtual = lojas.find((l) => l.id === (minhaLoja as { loja_referencia_id: string | null } | null)?.loja_referencia_id);
   const p = painel as Painel | null;
   const lista = ((conquistas ?? []) as Compartilhavel[]).reverse();
 
@@ -50,6 +71,33 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           <div className="cartao mini"><span className="numero-grande">{p.total_treinos}</span><span className="suave pequeno">treinos no total</span></div>
           <div className="cartao mini"><span className="numero-grande">{p.desafios_concluidos}</span><span className="suave pequeno">desafios</span></div>
         </div>
+      )}
+
+      {cliente && lojas.length > 0 && (
+        <section className="cartao loja-referencia">
+          <h2 style={{ margin: 0 }}>Minha loja Shape</h2>
+          <p className="suave pequeno" style={{ margin: 0 }}>
+            {lojaAtual
+              ? `Sua loja de referência é ${nomeLoja(lojaAtual)}. É nela que você marca a reavaliação e participa da comunidade local.`
+              : "Escolha a loja onde você faz sua avaliação. É nela que você marca a reavaliação e participa da comunidade local."}
+          </p>
+          <form action={salvarLoja} className="linha">
+            <select name="loja" aria-label="Loja de referência" defaultValue={lojaAtual?.id ?? ""} required style={{ flex: 1, minWidth: 200 }}>
+              <option value="" disabled>
+                Escolha uma loja
+              </option>
+              {lojas.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {nomeLoja(l)}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="secundario">
+              {lojaAtual ? "Trocar loja" : "Salvar"}
+            </button>
+          </form>
+          {lojaAtual && <p className="suave pequeno" style={{ margin: 0 }}>Dá para trocar uma vez a cada 30 dias.</p>}
+        </section>
       )}
 
       <section>

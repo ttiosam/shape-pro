@@ -69,13 +69,15 @@ export default async function MeusAlunos({ searchParams }: { searchParams: Promi
   const filtro = (ORDEM_STATUS as string[]).includes(status ?? "") ? (status as StatusRetencao) : null;
   const db = await saude();
   const eng = await engajamento();
-  const [alunosR, retencaoR, feedbacksR, agendaR, painelR] = await Promise.all([
+  const [alunosR, retencaoR, feedbacksR, agendaR, painelR, revisarR] = await Promise.all([
     db.rpc("meus_alunos"),
     eng.rpc("painel_retencao"),
     db.rpc("feedbacks_nao_lidos"),
     eng.rpc("agenda", { p_de: new Date().toISOString(), p_ate: new Date(Date.now() + 86_400_000).toISOString() }),
     db.rpc("painel_profissional"),
+    db.rpc("treinos_para_revisar"),
   ]);
+  const revisar = (revisarR.data ?? []) as { aluno_id: string; aluno_nome: string; avaliacao_em: string; programa_id: string; programa_nome: string }[];
   const painel = painelR.data as PainelProfissional | null;
   const alunos = (alunosR.data ?? []) as Aluno[];
   const retencao = new Map(((retencaoR.data ?? []) as Retencao[]).map((r) => [r.aluno_id, r]));
@@ -115,6 +117,28 @@ export default async function MeusAlunos({ searchParams }: { searchParams: Promi
             );
           })}
         </div>
+      )}
+
+      {revisar.length > 0 && (
+        <section className="cartao destaque" style={{ marginBottom: 16 }}>
+          <h2 style={{ marginTop: 0 }}>Treinos para revisar</h2>
+          <p className="suave pequeno">Estes alunos fizeram uma avaliação depois que o treino atual foi publicado.</p>
+          <table>
+            <tbody>
+              {revisar.map((r) => (
+                <tr key={r.aluno_id}>
+                  <td>
+                    <Link href={`/pro/alunos/${r.aluno_id}`}>{r.aluno_nome}</Link>
+                  </td>
+                  <td className="suave">avaliado em {new Date(r.avaliacao_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</td>
+                  <td>
+                    <Link href={`/pro/programas/${r.programa_id}`}>{r.programa_nome}</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
 
       <div className="graficos" style={{ marginBottom: 16 }}>

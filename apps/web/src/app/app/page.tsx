@@ -4,6 +4,7 @@ import { NOMES_PAPEL } from "@/lib/regras";
 import { progressoNivel } from "@/lib/gamificacao";
 import { fraseDaSemana, passosDoComeco, saudacao, semanaAtual, type Painel } from "@/lib/painel";
 import { treinoDoDia } from "@/lib/treino";
+import { andamentoCiclo, textoReavaliacao, type Ciclo } from "@/lib/ciclo";
 import { Avatar } from "@/components/Avatar";
 import { EnviarFotoPendente } from "@/components/EnviarFotoPendente";
 import { CartaoPost, type PostDoFeed } from "@/components/CartaoPost";
@@ -97,12 +98,16 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     );
   }
 
-  const [{ data: painelBruto }, plano, programa, { data: hist }] = await Promise.all([
+  const db = await saude();
+  const [{ data: painelBruto }, plano, programa, { data: hist }, { data: cicloR }] = await Promise.all([
     eng.rpc("meu_painel"),
     planoAtivo(),
     programaAtual(),
-    (await saude()).rpc("historico_execucoes", { p_limite: 1 }),
+    db.rpc("historico_execucoes", { p_limite: 1 }),
+    db.rpc("ciclo_atual"),
   ]);
+  const ciclo = cicloR as Ciclo | null;
+  const andamento = ciclo ? andamentoCiclo(ciclo, painelBruto ? (painelBruto as Painel).hoje : new Date().toISOString().slice(0, 10)) : null;
   const painel = painelBruto as Painel;
   const semana = semanaAtual(painel.hoje, painel.dias_treinados);
   const nivel = progressoNivel(painel.xp, painel.niveis);
@@ -222,6 +227,22 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             )}
           </p>
         </section>
+      )}
+
+      {ciclo && andamento && (
+        <Link href="/app/avaliacoes" className="cartao mini">
+          <span className="linha" style={{ justifyContent: "space-between" }}>
+            <span className="suave">Seu ciclo</span>
+            <span className="suave pequeno">{textoReavaliacao(andamento.faltam)}</span>
+          </span>
+          <span className="barra fina">
+            <span style={{ width: `${andamento.fracao * 100}%` }} />
+          </span>
+          <span className="suave pequeno">
+            {ciclo.treinos_desde} {ciclo.treinos_desde === 1 ? "treino" : "treinos"} desde a avaliação
+            {ciclo.metas.length > 0 ? ` · ${ciclo.metas.length} ${ciclo.metas.length === 1 ? "meta combinada" : "metas combinadas"}` : ""}
+          </span>
+        </Link>
       )}
 
       <div className="dupla">

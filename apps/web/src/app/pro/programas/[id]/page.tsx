@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { saude, treinoCatalogo } from "@/lib/dados";
 import type { EstruturaPrograma } from "@/lib/treino";
+import { textoMeta, type Ciclo } from "@/lib/ciclo";
 import { EditorPrograma, type ExercicioOpcao, type MetodoOpcao } from "./EditorPrograma";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +24,14 @@ export default async function Programa({ params }: { params: Promise<{ id: strin
   if (error || !data) redirect("/pro");
   const p = data as ProgramaLido;
   const cat = await treinoCatalogo();
-  const [{ data: exercicios }, { data: metodos }, { data: alunos }] = await Promise.all([
+  const [{ data: exercicios }, { data: metodos }, { data: alunos }, { data: cicloR }] = await Promise.all([
     cat.from("exercicio").select("id, nome, grupo, equipamento").eq("ativo", true).order("nome"),
     cat.from("metodo_serie").select("codigo, nome, descricao, agrupa").order("ordem"),
     db.rpc("meus_alunos"),
+    db.rpc("ciclo_atual", { p_aluno: p.aluno_id }),
   ]);
+  const ciclo = cicloR as Ciclo | null;
+  const dataBr = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("pt-BR", { timeZone: iso.length === 10 ? "UTC" : "America/Sao_Paulo" });
 
   const estrutura: EstruturaPrograma = {
     nome: p.nome,
@@ -64,6 +68,28 @@ export default async function Programa({ params }: { params: Promise<{ id: strin
   return (
     <main>
       <Link href={`/pro/alunos/${p.aluno_id}`} className="voltar">← Voltar para {p.aluno_nome}</Link>
+      {ciclo && (
+        <section className="cartao" style={{ margin: "12px 0" }}>
+          <strong>Base: avaliação de {dataBr(ciclo.avaliacao.realizada_em)}</strong>
+          <p className="suave pequeno" style={{ margin: "4px 0" }}>
+            {p.status === "rascunho"
+              ? "Ao publicar, este treino fica ligado à avaliação assinada mais recente do aluno."
+              : "Treino publicado; para ajustar depois de uma nova avaliação, crie uma nova versão."}{" "}
+            Reavaliação prevista para {dataBr(ciclo.proxima_reavaliacao)}.
+          </p>
+          {ciclo.metas.length > 0 ? (
+            <ul className="pequeno" style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              {ciclo.metas.map((m) => (
+                <li key={m.ordem}>{textoMeta(m)}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="suave pequeno" style={{ margin: 0 }}>
+              Sem metas no ciclo. <Link href={`/pro/alunos/${p.aluno_id}#metas`}>Definir metas</Link>
+            </p>
+          )}
+        </section>
+      )}
       <EditorPrograma
         id={id}
         alunoId={p.aluno_id}

@@ -10,7 +10,7 @@ let prof: string;
 let lojaA: string;
 let lojaB: string;
 let lojaInativa: string;
-let contador = 700000;
+let contador = 860000;
 
 const q1 = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows[0];
 const comoAdmin = <T>(fn: () => Promise<T>) => como(db, admin, fn);

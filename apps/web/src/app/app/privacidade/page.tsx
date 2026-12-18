@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { core, documentosVigentes, saude, usuarioAtual } from "@/lib/dados";
+import { core, documentosVigentes, engajamento, saude, usuarioAtual } from "@/lib/dados";
+import { salvarConfigSocial } from "@/lib/comunidade-acoes";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +57,17 @@ interface Registro {
 
 export default async function Privacidade({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
   const { erro, ok } = await searchParams;
-  await usuarioAtual();
-  const [{ data: pedidos }, { data: acessosR }] = await Promise.all([
+  const eu = await usuarioAtual();
+  const [{ data: pedidos }, { data: acessosR }, { data: social }, { data: nutriR }, { data: lojaR }] = await Promise.all([
     (await core()).from("pedido_exclusao").select("status, solicitado_em, prazo, resposta").order("solicitado_em", { ascending: false }).limit(1),
     (await saude()).rpc("acessos_aos_meus_dados", { p_limite: 50 }),
+    (await engajamento()).from("config_social").select("postar_conquistas").eq("usuario_id", eu.id).maybeSingle(),
+    (await saude()).rpc("acessos_nutricionista"),
+    (await core()).from("usuario").select("loja:loja_referencia_id (nome)").eq("id", eu.id).maybeSingle(),
   ]);
+  const postaConquistas = !!(social as { postar_conquistas: boolean } | null)?.postar_conquistas;
+  const nutrisAtivos = ((nutriR ?? []) as { status: string }[]).filter((a) => a.status === "ativo").length;
+  const minhaLoja = (lojaR as { loja: { nome: string } | null } | null)?.loja?.nome ?? null;
   const pedido = ((pedidos ?? []) as { status: string; solicitado_em: string; prazo: string; resposta: string | null }[])[0];
   const acessos = (acessosR ?? []) as Acesso[];
   const { data } = await (await core())
@@ -79,6 +86,57 @@ export default async function Privacidade({ searchParams }: { searchParams: Prom
       <p className="suave">
         Seus dados de saúde ficam separados dos dados da loja e nunca são usados para ofertas.
       </p>
+
+      <h2>O que você compartilha</h2>
+      <p className="suave pequeno">Cada item é separado. O que é novo no app começa desligado e só liga se você autorizar.</p>
+      <ul className="compartilhamentos">
+        <li>
+          <div>
+            <strong>Conquistas no feed da comunidade</strong>
+            <span className="suave pequeno">
+              {postaConquistas ? "Ligado: níveis e desafios viram post sozinhos." : "Desligado: você publica só o que escolher."} Medidas e dados de saúde nunca vão para o feed.
+            </span>
+          </div>
+          <form action={salvarConfigSocial}>
+            {!postaConquistas && <input type="hidden" name="postar_conquistas" value="on" />}
+            <input type="hidden" name="voltar" value="/app/privacidade" />
+            <button type="submit" className="secundario">{postaConquistas ? "Desligar" : "Ligar"}</button>
+          </form>
+        </li>
+        <li>
+          <div>
+            <strong>Perfil na comunidade</strong>
+            <span className="suave pequeno">Outros membros veem só seu nome, sua foto e seu nível.</span>
+          </div>
+          <Link className="botao secundario" href="/app/perfil">Trocar foto</Link>
+        </li>
+        <li>
+          <div>
+            <strong>Nutricionista parceiro</strong>
+            <span className="suave pequeno">
+              {nutrisAtivos > 0
+                ? `${nutrisAtivos} com acesso de leitura às suas avaliações e treinos.`
+                : "Ninguém tem acesso. Só libera se você aceitar, e dá para revogar quando quiser."}
+            </span>
+          </div>
+          <Link className="botao secundario" href="/app/privacidade/nutricionista">Controlar</Link>
+        </li>
+        <li>
+          <div>
+            <strong>Loja de referência</strong>
+            <span className="suave pequeno">
+              {minhaLoja ? `${minhaLoja}. ` : "Nenhuma escolhida. "}Seu profissional e a equipe da Shape veem a loja, para marcar avaliações e eventos.
+            </span>
+          </div>
+          <Link className="botao secundario" href="/app/perfil">Escolher</Link>
+        </li>
+        <li>
+          <div>
+            <strong>Ranking local e integrações com relógios</strong>
+            <span className="suave pequeno">Ainda não existem. Quando chegarem, vão começar desligados e só entram com a sua autorização.</span>
+          </div>
+        </li>
+      </ul>
 
       <h2>Autorizações</h2>
       <table>
