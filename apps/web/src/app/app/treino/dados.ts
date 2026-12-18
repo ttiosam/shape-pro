@@ -9,6 +9,12 @@ export interface Exercicio {
   instrucoes: string | null;
   midia_path: string | null;
   midia_url?: string | null;
+  animacao_path?: string | null;
+  animacao_capa_path?: string | null;
+  animacao_url?: string | null;
+  animacao_capa_url?: string | null;
+  musculos?: string[];
+  musculos_secundarios?: string[];
 }
 export interface ExercicioDoTreino {
   id: string;
@@ -46,7 +52,17 @@ export interface ProgramaDoAluno {
   aerobicos: { id: string; nome: string; modalidade: string; dias_semana: number[]; blocos: BlocoAerobico[]; observacoes: string | null }[];
 }
 
-const comUrl = (e: Exercicio | null): Exercicio | null => (e ? { ...e, midia_url: urlMidia(e.midia_path) } : null);
+const comUrl = (e: Exercicio | null): Exercicio | null =>
+  e
+    ? {
+        ...e,
+        midia_url: urlMidia(e.midia_path),
+        animacao_url: urlMidia(e.animacao_path),
+        animacao_capa_url: urlMidia(e.animacao_capa_path),
+        musculos: e.musculos ?? [],
+        musculos_secundarios: e.musculos_secundarios ?? [],
+      }
+    : null;
 
 /** Programa publicado do aluno logado, com URLs de mídia e números normalizados. */
 export async function programaAtual(): Promise<ProgramaDoAluno | null> {

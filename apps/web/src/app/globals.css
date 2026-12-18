@@ -547,3 +547,34 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .compartilhamentos { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .compartilhamentos li { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; background: var(--cor-superficie); }
 .compartilhamentos li div { display: grid; gap: 2px; flex: 1; min-width: 220px; }
+
+/* Animação demonstrativa e palco do modo "um por vez" */
+.palco-animacao {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 62vh;
+  border-radius: var(--raio); overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #1b2a33 0%, #0b1418 70%);
+  display: grid; place-items: center; margin: 8px 0;
+}
+.palco-animacao video, .palco-animacao img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.palco-animacao.vazio { aspect-ratio: 16 / 9; }
+.exercicio-execucao .palco-animacao { max-width: 420px; }
+.palco { margin: 16px 0; }
+.palco-tempo { font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 16px; }
+.palco-nome { margin: 8px 0 0; font-size: 1.35rem; }
+.palco-contador { margin: 2px 0 0; color: var(--cor-texto-suave); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; font-weight: 600; }
+.palco-controles {
+  display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 20px;
+  background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); overflow: hidden;
+}
+.palco-controles button {
+  background: transparent; color: var(--cor-texto); border: 0; border-radius: 0;
+  padding: 22px 0; display: grid; place-items: center; cursor: pointer;
+}
+.palco-controles button + button { border-left: 1px solid var(--cor-borda); }
+.palco-controles button:hover:not(:disabled) { background: var(--cor-superficie-2); }
+.palco-controles button:disabled { opacity: 0.35; cursor: default; }
+.musculos { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 0; }
+.musculos li { font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--cor-borda); color: var(--cor-texto-suave); }
+.musculos li.principal { border-color: var(--cor-destaque); color: var(--cor-texto); background: rgba(0, 167, 225, 0.15); }
+.alternar-modo { display: flex; gap: 6px; }
+.alternar-modo button { padding: 6px 12px; font-size: 0.85rem; }
