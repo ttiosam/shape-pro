@@ -3,6 +3,7 @@ import type { CampoTeste } from "@shape/protocolos";
 import { saude } from "./dados";
 import { supabaseServidor } from "./supabase/server";
 import { compararAvaliacoes, VISTAS_FOTO, type AvaliacaoComparavel, type LinhaComparacao } from "./avaliacao-fisica";
+import type { Ciclo, IndicadorMeta } from "./ciclo";
 
 export interface ItemHistorico {
   id: string;
@@ -110,4 +111,34 @@ export async function carregarComparacao(alunoId: string | undefined, deId?: str
   })).filter((l) => l.fotos.length > 0);
 
   return { historico, antes, depois, linhas, fotos, linhaDoTempo };
+}
+
+/** Indicadores medidos numa avaliação assinada (os mesmos da comparação), com o valor. */
+export async function indicadoresDaAvaliacao(avaliacaoId: string): Promise<IndicadorMeta[]> {
+  const db = await saude();
+  const [cat, lida] = await Promise.all([catalogoComparacao(), db.rpc("ler_avaliacao", { p_avaliacao: avaliacaoId })]);
+  const a = lida.data as Lida | null;
+  if (!a) return [];
+  return compararAvaliacoes({ antes: a, depois: a, ...cat })
+    .filter((l) => l.depois != null && Number.isFinite(l.depois))
+    .map((l) => ({ codigo: l.codigo, rotulo: l.rotulo, unidade: l.unidade, grupo: l.grupo, valor: Number(l.depois) }));
+}
+
+/**
+ * Medidas mais recentes depois da avaliação que abriu o ciclo (em geral uma
+ * avaliação online, autodeclarada), para mostrar o andamento das metas.
+ */
+export async function medidasDepoisDoCiclo(
+  alunoId: string | undefined,
+  ciclo: Ciclo,
+): Promise<{ data: string; origem: string; valores: Record<string, number> } | null> {
+  if (ciclo.metas.length === 0) return null;
+  const db = await saude();
+  const { data } = await db.rpc("listar_avaliacoes", alunoId ? { p_aluno: alunoId } : {});
+  const depois = ((data ?? []) as { id: string; status: string; origem: string; realizada_em: string }[])
+    .filter((x) => x.status === "assinada" && x.id !== ciclo.avaliacao.id && Date.parse(x.realizada_em) > Date.parse(ciclo.avaliacao.realizada_em))
+    .sort((x, y) => Date.parse(y.realizada_em) - Date.parse(x.realizada_em))[0];
+  if (!depois) return null;
+  const ind = await indicadoresDaAvaliacao(depois.id);
+  return { data: depois.realizada_em, origem: depois.origem, valores: Object.fromEntries(ind.map((i) => [i.codigo, i.valor])) };
 }

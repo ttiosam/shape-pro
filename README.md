@@ -26,6 +26,23 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
   e usa o chat; os demais entram como avaliadores do aluno (`core.vinculo_avaliador`), sem trocar o profissional
   principal. A assinatura e o PDF mostram o registro do conselho certo.
 
+### Avaliação física viva e loja de referência (plano dos 9 diferenciais, M1 e M2)
+
+- Cada avaliação presencial (ou ficha personalizada) abre um **ciclo**: metas, treino ligado e reavaliação marcada. A avaliação
+  online fica para o meio do ciclo: não muda a data da reavaliação e não pontua.
+- Metas do ciclo (`saude.meta_ciclo`, até 3): o profissional escolhe indicadores medidos na avaliação (peso, IMC, relações,
+  composição por protocolo, circunferências), alvo e prazo, em `/pro/alunos/[id]`. Metas nunca geram pontos. O aluno vê partida,
+  alvo, prazo e a última medida em texto neutro.
+- Cartão "Seu ciclo" em `/app/avaliacoes` e resumo no Início: treinos desde a avaliação, dias até a reavaliação, metas e treino
+  atual. Lembrete 15 dias antes da reavaliação, citando a loja de referência.
+- O programa de treino guarda a avaliação que o originou (`programa_treino.avaliacao_id`, gravada ao criar e ao publicar). Nova
+  avaliação de quem já tem treino publicado avisa o profissional principal e entra em "Treinos para revisar" no `/pro`.
+- Loja de referência (`core.usuario.loja_referencia_id`): o aluno escolhe no perfil (troca a cada 30 dias); o profissional registra
+  quando ainda não há. Base para ranking, eventos e desafios locais.
+- `/app/privacidade` abre com "O que você compartilha": feed, perfil na comunidade, nutricionista, loja de referência e o que ainda
+  vai chegar (ranking e integrações), sempre desligado até a pessoa autorizar.
+- Pontos: treino concluído passou a valer 8 coins (XP continua 10), para missões, eventos e reavaliações caberem no teto de 300.
+
 ### Etapa 0: fundação
 
 - Monorepo pnpm com o app web (Next.js, PWA) e o pacote do motor de protocolos (etapa 1).
@@ -219,7 +236,7 @@ Importe o repositório na Vercel com Root Directory `apps/web` e as variáveis `
 ## Testes
 
 ```bash
-pnpm db:test      # 100 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
+pnpm db:test      # 177 testes do banco; precisa de um Postgres 15+ em TEST_DATABASE_ADMIN_URL
 pnpm test         # 121 testes unitários (fórmulas, travas, regras, telas)
 pnpm typecheck
 ```

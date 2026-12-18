@@ -65,3 +65,7 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] O avaliador (não CREF) consegue ler os treinos e o status de retenção do aluno que avalia. Confirmar se é o desejado.
       (o nutricionista vê avaliações assinadas com a autorização do aluno). Definir as regras (CRM, CRN, CREFITO) antes de abrir.
 - [ ] Revisão jurídica: fotos no PDF do aluno/profissional (só com a autorização de fotos; o link compartilhado continua sem fotos).
+- [ ] Avaliação viva: o RT valida a lista de indicadores que podem virar meta do ciclo (hoje: peso, IMC, RCQ, RCE, composição por
+      protocolo, bioimpedância e circunferências; testes de força e cardio ainda não entram).
+- [ ] Clientes de cidades sem loja Shape: decidir se ficam na loja mais próxima ou num grupo "online" (afeta ranking e eventos).
+- [ ] Revisar o teto de 300 coins depois de 2 ou 3 meses com o treino a 8 coins e as missões e eventos no ar.

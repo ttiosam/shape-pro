@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { saude, usuarioAtual } from "@/lib/dados";
+import type { Ciclo } from "@/lib/ciclo";
+import { medidasDepoisDoCiclo } from "@/lib/comparacao";
+import { CicloAvaliacao } from "@/components/CicloAvaliacao";
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +26,22 @@ const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZo
 export default async function MinhasAvaliacoes() {
   await usuarioAtual();
   const db = await saude();
-  const [{ data: lista }, { data: proxima }, { data: online }] = await Promise.all([
+  const [{ data: lista }, { data: proxima }, { data: online }, { data: cicloR }] = await Promise.all([
     db.rpc("listar_avaliacoes"),
     db.rpc("proxima_reavaliacao"),
     db.rpc("listar_avaliacoes_online"),
+    db.rpc("ciclo_atual"),
   ]);
+  const ciclo = cicloR as Ciclo | null;
+  const medidas = ciclo ? await medidasDepoisDoCiclo(undefined, ciclo) : null;
   const pendentes = ((online ?? []) as Online[]).filter((o) => o.status === "enviada" || o.status === "respondida");
   const avaliacoes = (lista ?? []) as Linha[];
 
   return (
     <main>
       <h1>Minhas avaliações</h1>
-      {proxima && (
+      {ciclo && <CicloAvaliacao ciclo={ciclo} medidas={medidas} visao="aluno" />}
+      {!ciclo && proxima && (
         <p>
           Próxima reavaliação: <strong>{data(String(proxima))}</strong>
         </p>

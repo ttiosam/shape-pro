@@ -113,10 +113,10 @@ describe("pontos por constância", () => {
     await treinar(a, 5);
     expect(await saldo(a.id)).toBe(0);
     await treinar(a, 40);
-    expect(await saldo(a.id)).toBe(10);
+    expect(await saldo(a.id)).toBe(8);
     expect(await xp(a.id)).toBe(10);
     await treinar(a, 50);
-    expect(await saldo(a.id)).toBe(10);
+    expect(await saldo(a.id)).toBe(8);
   });
 
   it("treino lançado com data antiga não pontua", async () => {
@@ -131,7 +131,7 @@ describe("pontos por constância", () => {
       await treinar(a, 30);
       await treinar(a, 30);
     });
-    expect(await saldo(a.id)).toBe(35);
+    expect(await saldo(a.id)).toBe(33);
     const { n } = await q1("select count(*)::int as n from engajamento.ledger_xp where usuario_id = $1 and evento = 'semana_meta'", [a.id]);
     expect(n).toBe(1);
   });
@@ -258,9 +258,9 @@ describe("desafios e indicação", () => {
     await como(db, a.id, () => db.query("select engajamento.participar_desafio($1)", [id]));
     expect(await saldo(a.id)).toBe(0);
     await treinar(a, 30);
-    expect(await saldo(a.id)).toBe(50);
+    expect(await saldo(a.id)).toBe(48);
     await como(db, a.id, () => db.query("select engajamento.participar_desafio($1)", [id]));
-    expect(await saldo(a.id)).toBe(50);
+    expect(await saldo(a.id)).toBe(48);
     await expect(como(db, prof, () => db.query("select engajamento.participar_desafio($1)", [id]))).rejects.toThrow(/clientes/);
   });
 

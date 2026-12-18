@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { core, saude, treinoCatalogo } from "@/lib/dados";
 import { formatarTempo } from "@/lib/treino";
 import { textoRegistro } from "@/lib/regras";
+import { MAX_METAS, montarMetas, type Ciclo } from "@/lib/ciclo";
+import { indicadoresDaAvaliacao, medidasDepoisDoCiclo } from "@/lib/comparacao";
+import { CicloAvaliacao } from "@/components/CicloAvaliacao";
 
 export const dynamic = "force-dynamic";
 
@@ -86,8 +89,39 @@ export default async function Aluno({
     db.rpc("nutricionistas_parceiros"),
     aluno.consentimento_saude ? db.rpc("acessos_nutricionista", { p_aluno: id }) : Promise.resolve({ data: [] }),
   ]);
+  const [{ data: cicloR }, { data: alunoCore }, { data: lojasR }] = await Promise.all([
+    aluno.consentimento_saude ? db.rpc("ciclo_atual", { p_aluno: id }) : Promise.resolve({ data: null }),
+    (await core()).from("usuario").select("loja_referencia_id").eq("id", id).maybeSingle(),
+    (await core()).from("loja").select("id, nome, cidade").eq("ativa", true).order("nome"),
+  ]);
+  const ciclo = cicloR as Ciclo | null;
+  const [indicadores, medidas] = ciclo
+    ? await Promise.all([indicadoresDaAvaliacao(ciclo.avaliacao.id), medidasDepoisDoCiclo(id, ciclo)])
+    : [[], null];
+  const lojas = (lojasR ?? []) as { id: string; nome: string; cidade: string | null }[];
+  const lojaAluno = lojas.find((l) => l.id === (alunoCore as { loja_referencia_id: string | null } | null)?.loja_referencia_id);
   const pedidosOnline = (online.data ?? []) as { id: string; status: string; enviada_em: string; respondida_em: string | null; avaliacao_id: string | null }[];
   const ultimoEnvio = ((envios.data ?? []) as Envio[]).find((e) => e.status !== "enviada");
+
+  async function definirLoja(form: FormData) {
+    "use server";
+    const { error } = await (await core()).rpc("definir_loja_referencia", { p_loja: String(form.get("loja") ?? ""), p_usuario: id });
+    redirect(`/pro/alunos/${id}?${error ? `erro=${encodeURIComponent(error.message)}` : "ok=Loja de referência registrada."}`);
+  }
+
+  async function salvarMetas(form: FormData) {
+    "use server";
+    const avaliacao = String(form.get("avaliacao") ?? "");
+    const linhas = Array.from({ length: MAX_METAS }, (_, i) => ({
+      indicador: String(form.get(`indicador_${i}`) ?? ""),
+      alvo: String(form.get(`alvo_${i}`) ?? ""),
+      prazo: String(form.get(`prazo_${i}`) ?? ""),
+    }));
+    const { metas, erro: e } = montarMetas(linhas, await indicadoresDaAvaliacao(avaliacao));
+    if (e) redirect(`/pro/alunos/${id}?erro=${encodeURIComponent(e)}#metas`);
+    const { error } = await (await saude()).rpc("definir_metas", { p_avaliacao: avaliacao, p_metas: metas });
+    redirect(`/pro/alunos/${id}?${error ? `erro=${encodeURIComponent(error.message)}` : metas.length ? "ok=Metas do ciclo salvas. O aluno foi avisado." : "ok=Metas removidas."}#metas`);
+  }
 
   async function enviarAnamnese(form: FormData) {
     "use server";
@@ -156,10 +190,30 @@ export default async function Aluno({
       <p className="suave">
         {aluno.idade} anos · {aluno.sexo}
       </p>
-      {proxima.data && (
+      {!ciclo && proxima.data && (
         <p>
           Próxima reavaliação: <strong>{new Date(`${proxima.data}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
         </p>
+      )}
+      {lojaAluno ? (
+        <p className="suave pequeno">Loja de referência: {lojaAluno.nome}{lojaAluno.cidade ? `, ${lojaAluno.cidade}` : ""}</p>
+      ) : (
+        lojas.length > 0 && (
+          <form action={definirLoja} className="linha" style={{ marginBottom: 12 }}>
+            <select name="loja" aria-label="Loja de referência do aluno" defaultValue="" required>
+              <option value="" disabled>
+                Loja onde o aluno se avalia
+              </option>
+              {lojas.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                  {l.cidade ? ` · ${l.cidade}` : ""}
+                </option>
+              ))}
+            </select>
+            <button className="secundario">Registrar loja de referência</button>
+          </form>
+        )
       )}
       <p className="linha">
         {aluno.consentimento_saude && (
@@ -184,6 +238,57 @@ export default async function Aluno({
         </p>
       ) : (
         <>
+          {ciclo && (
+            <>
+              <CicloAvaliacao ciclo={ciclo} medidas={medidas} visao="pro" alunoId={id} />
+              <details className="cartao" id="metas" open={ciclo.metas.length === 0}>
+                <summary>
+                  <strong>{ciclo.metas.length ? "Editar metas do ciclo" : "Definir metas do ciclo"}</strong>
+                </summary>
+                {indicadores.length === 0 ? (
+                  <p className="suave pequeno">Esta avaliação não tem medidas que possam virar meta (peso, circunferências ou composição corporal).</p>
+                ) : (
+                  <form action={salvarMetas} className="pilha" style={{ marginTop: 12 }}>
+                    <input type="hidden" name="avaliacao" value={ciclo.avaliacao.id} />
+                    <p className="suave pequeno" style={{ margin: 0 }}>
+                      Até {MAX_METAS} metas ligadas ao que foi medido na avaliação de partida. O aluno vê partida, alvo e prazo, em linguagem neutra. Metas não valem pontos.
+                    </p>
+                    {Array.from({ length: MAX_METAS }, (_, i) => {
+                      const m = ciclo.metas[i];
+                      return (
+                        <div key={i} className="linha">
+                          <select name={`indicador_${i}`} aria-label={`Indicador da meta ${i + 1}`} defaultValue={m?.indicador ?? ""} style={{ flex: 2, minWidth: 220 }}>
+                            <option value="">{i === 0 ? "Escolha o indicador" : "Sem meta"}</option>
+                            {indicadores.map((ind) => (
+                              <option key={ind.codigo} value={ind.codigo}>
+                                {ind.rotulo} ({ind.grupo}) · hoje {ind.valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}
+                                {ind.unidade ? ` ${ind.unidade}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            name={`alvo_${i}`}
+                            inputMode="decimal"
+                            placeholder="Alvo"
+                            aria-label={`Valor-alvo da meta ${i + 1}`}
+                            defaultValue={m ? String(m.valor_alvo).replace(".", ",") : ""}
+                            style={{ width: 110 }}
+                          />
+                          <input
+                            type="date"
+                            name={`prazo_${i}`}
+                            aria-label={`Prazo da meta ${i + 1}`}
+                            defaultValue={m?.prazo ?? ciclo.proxima_reavaliacao}
+                          />
+                        </div>
+                      );
+                    })}
+                    <button type="submit">Salvar metas</button>
+                  </form>
+                )}
+              </details>
+            </>
+          )}
           <h2>Avaliar</h2>
           <div className="cartao linha" style={{ maxWidth: 720, marginBottom: 12 }}>
             <form action={novaAvaliacaoFisica}>
