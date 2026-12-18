@@ -61,6 +61,13 @@ export const SECOES_ADMIN: SecaoMenu[] = [
     ],
   },
   {
+    titulo: "Conteúdo",
+    dica: "Animações e vídeos dos exercícios",
+    cor: CORES_SECAO.azul,
+    icone: "▶",
+    links: [{ href: "/admin/animacoes", nome: "Animações dos exercícios" }],
+  },
+  {
     titulo: "Segurança e dados",
     dica: "Registros e privacidade",
     cor: CORES_SECAO.lilas,

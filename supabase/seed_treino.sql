@@ -13,7 +13,9 @@ insert into treino.metodo_serie (codigo, nome, descricao, agrupa, ordem) values
   ('cluster', 'Cluster', 'Série dividida em blocos com pausas curtas.', 1, 10)
 on conflict (codigo) do nothing;
 
-insert into treino.exercicio (nome, grupo, equipamento, compartilhado) values
+-- Pula nomes que a migração 001700 (catálogo com animações e músculos) já criou.
+insert into treino.exercicio (nome, grupo, equipamento, compartilhado)
+select v.nome, v.grupo, v.equipamento, v.compartilhado from (values
   ('Supino reto com barra', 'peito', 'barra', true),
   ('Supino inclinado com halteres', 'peito', 'halteres', true),
   ('Crucifixo no cabo', 'peito', 'cabo', true),
@@ -54,4 +56,6 @@ insert into treino.exercicio (nome, grupo, equipamento, compartilhado) values
   ('Burpee', 'corpo_inteiro', 'peso corporal', true),
   ('Kettlebell swing', 'corpo_inteiro', 'kettlebell', true),
   ('Mobilidade de quadril 90/90', 'mobilidade', 'colchonete', true),
-  ('Rotação torácica', 'mobilidade', 'colchonete', true);
+  ('Rotação torácica', 'mobilidade', 'colchonete', true)
+) as v (nome, grupo, equipamento, compartilhado)
+where not exists (select 1 from treino.exercicio x where x.criado_por is null and lower(x.nome) = lower(v.nome));

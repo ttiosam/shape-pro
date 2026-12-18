@@ -1,5 +1,6 @@
 import { treinoCatalogo, urlMidia, usuarioAtual } from "@/lib/dados";
 import { GRUPOS } from "@/lib/treino";
+import { Animacao, Musculos } from "@/app/app/treino/Animacao";
 import { NovoExercicio } from "./NovoExercicio";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,10 @@ interface Exercicio {
   equipamento: string;
   instrucoes: string | null;
   midia_path: string | null;
+  animacao_path: string | null;
+  animacao_capa_path: string | null;
+  musculos: string[] | null;
+  musculos_secundarios: string[] | null;
   criado_por: string | null;
   compartilhado: boolean;
 }
@@ -41,21 +46,17 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       </form>
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
         {lista.map((e) => {
-          const url = urlMidia(e.midia_path);
           return (
             <div key={e.id} className="cartao">
-              {url &&
-                (/\.(mp4|webm)$/.test(e.midia_path!) ? (
-                  <video src={url} muted loop playsInline controls style={{ width: "100%", borderRadius: 8 }} />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={url} alt={e.nome} style={{ width: "100%", borderRadius: 8 }} />
-                ))}
+              {(e.animacao_path || e.midia_path) && (
+                <Animacao url={urlMidia(e.animacao_path)} capa={urlMidia(e.animacao_capa_path)} midia={urlMidia(e.midia_path)} nome={e.nome} />
+              )}
               <strong>{e.nome}</strong>
               <div className="suave">
                 {GRUPOS[e.grupo] ?? e.grupo} · {e.equipamento}
                 {e.criado_por === usuario.id ? " · meu" : e.criado_por ? " · de outro profissional" : " · SHAPE"}
               </div>
+              <Musculos principais={e.musculos ?? []} secundarios={e.musculos_secundarios ?? []} />
               {e.instrucoes && <p style={{ fontSize: "0.9rem" }}>{e.instrucoes}</p>}
             </div>
           );

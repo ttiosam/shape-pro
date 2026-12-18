@@ -13,7 +13,7 @@ import {
   type SerieFeita,
 } from "@/lib/treino";
 import type { TreinoDoPrograma } from "../dados";
-import { Midia } from "../Midia";
+import { Animacao, Musculos } from "../Animacao";
 import { concluirExecucao, desfazerSerie, iniciarExecucao, registrarFeedback, registrarSerie } from "./acoes";
 import { Feedback } from "./Feedback";
 
@@ -34,6 +34,8 @@ interface Estado {
 }
 
 const DOZE_HORAS = 12 * 3600 * 1000;
+const CHAVE_MODO = "shape-modo-treino";
+type Modo = "foco" | "lista";
 const chaveLocal = (treinoId: string) => `shape-execucao-${treinoId}`;
 
 function lerEstado(treinoId: string): Estado | null {
@@ -95,6 +97,85 @@ const numero = (v: string): number | null => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
+const Icone = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor">
+    <path d={d} />
+  </svg>
+);
+const ICONES = {
+  anterior: "M6 5h2.5v14H6zM20 5v14L9.5 12z",
+  proximo: "M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z",
+  pausar: "M7 5h3.5v14H7zm6.5 0H17v14h-3.5z",
+  continuar: "M7 4.5v15L19.5 12z",
+};
+
+/** 00:27, 12:05 ou 1:02:09 (relógio do treino). */
+export function relogio(segundos: number): string {
+  const h = Math.floor(segundos / 3600);
+  const m = Math.floor((segundos % 3600) / 60);
+  const s = segundos % 60;
+  const dd = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${dd(m)}:${dd(s)}` : `${dd(m)}:${dd(s)}`;
+}
+
+/** Tempo desde o início do treino, atualizado a cada segundo. */
+function useDecorrido(inicio: string | null): number {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!inicio) return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [inicio]);
+  return inicio ? Math.max(0, Math.floor((agora - Date.parse(inicio)) / 1000)) : 0;
+}
+
+/**
+ * Palco do modo "um por vez": animação em destaque, tempo de treino, nome,
+ * posição (exercício 5/7), músculos e os controles anterior / pausar / próximo.
+ */
+export function Palco({
+  ex,
+  posicao,
+  total,
+  decorrido,
+  pausada,
+  onAnterior,
+  onPausar,
+  onProximo,
+}: {
+  ex: TreinoDoPrograma["exercicios"][number]["exercicio"];
+  posicao: number;
+  total: number;
+  decorrido: number;
+  pausada: boolean;
+  onAnterior: () => void;
+  onPausar: () => void;
+  onProximo: () => void;
+}) {
+  return (
+    <section className="palco" aria-label={`Exercício ${posicao} de ${total}`}>
+      <Animacao url={ex.animacao_url} capa={ex.animacao_capa_url} midia={ex.midia_url} nome={ex.nome} pausada={pausada} />
+      <div className="palco-tempo" role="timer" aria-label="Tempo de treino">
+        {relogio(decorrido)}
+      </div>
+      <h2 className="palco-nome">{ex.nome}</h2>
+      <p className="palco-contador">{`Exercício ${posicao}/${total}`}</p>
+      <Musculos principais={ex.musculos} secundarios={ex.musculos_secundarios} />
+      <div className="palco-controles" role="group" aria-label="Navegar entre exercícios">
+        <button type="button" onClick={onAnterior} disabled={posicao <= 1} aria-label="Exercício anterior">
+          <Icone d={ICONES.anterior} />
+        </button>
+        <button type="button" onClick={onPausar} aria-label={pausada ? "Continuar animação" : "Pausar animação"}>
+          <Icone d={pausada ? ICONES.continuar : ICONES.pausar} />
+        </button>
+        <button type="button" onClick={onProximo} disabled={posicao >= total} aria-label="Próximo exercício">
+          <Icone d={ICONES.proximo} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
   const fila = useMemo(
     () => new FilaOffline(typeof indexedDB === "undefined" ? armazenamentoMemoria() : armazenamentoIndexedDB("shape-pro-treino"), EXECUTORES),
@@ -109,6 +190,14 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
   const [online, setOnline] = useState(true);
   const [concluida, setConcluida] = useState<{ id: string; feitas: number; volume_kg: number; duracao: number } | null>(null);
   const rotulos = rotulosDeGrupo(treino.exercicios);
+  const [modo, setModo] = useState<Modo>("foco");
+  const [indice, setIndice] = useState(0);
+  const [pausada, setPausada] = useState(false);
+  const decorrido = useDecorrido(estado?.iniciadaEm ?? null);
+  const trocarModo = (m: Modo) => {
+    setModo(m);
+    localStorage.setItem(CHAVE_MODO, m);
+  };
 
   const contar = useCallback(async () => setNaFila((await fila.pendentes()).length), [fila]);
   const sincronizar = useCallback(async () => {
@@ -118,7 +207,14 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
   }, [fila, contar]);
 
   useEffect(() => {
-    setEstado(lerEstado(treino.id));
+    const salvo = lerEstado(treino.id);
+    setEstado(salvo);
+    if (localStorage.getItem(CHAVE_MODO) === "lista") setModo("lista");
+    // Retoma no primeiro exercício com série pendente.
+    if (salvo) {
+      const i = treino.exercicios.findIndex((e) => Array.from({ length: e.series }, (_, s) => chaveSerie(e.id, s + 1)).some((k) => !salvo.feitas[k]));
+      if (i > 0) setIndice(i);
+    }
     setCarregado(true);
     setOnline(navigator.onLine);
     const on = () => {
@@ -189,6 +285,10 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
     const proximo = treino.exercicios[i + 1];
     const meioDeGrupo = e.grupo > 0 && proximo?.grupo === e.grupo;
     if (e.descanso_s > 0 && !meioDeGrupo) setDescanso({ fim: Date.now() + e.descanso_s * 1000, total: e.descanso_s });
+    // No modo "um por vez", terminou o exercício (ou é a vez do próximo do bi-set): avança.
+    const feitasAgora = { ...atual.feitas, [k]: feita };
+    const terminou = Array.from({ length: e.series }, (_, s) => chaveSerie(e.id, s + 1)).every((x) => feitasAgora[x]);
+    if (proximo && (terminou || meioDeGrupo)) setIndice(i + 1);
   };
 
   const desfazer = async (teId: string, serie: number) => {
@@ -257,14 +357,44 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
           {mensagem}
         </p>
       )}
-      <p>
-        <strong>
-          {progresso.feitas} de {progresso.total} séries
-        </strong>
-        {progresso.volume_kg > 0 && <span className="suave"> · {progresso.volume_kg.toLocaleString("pt-BR")} kg</span>}
-      </p>
+      <div className="linha" style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <p style={{ margin: 0 }}>
+          <strong>
+            {progresso.feitas} de {progresso.total} séries
+          </strong>
+          {progresso.volume_kg > 0 && <span className="suave"> · {progresso.volume_kg.toLocaleString("pt-BR")} kg</span>}
+        </p>
+        <div className="alternar-modo" role="group" aria-label="Como ver o treino">
+          <button type="button" className={modo === "foco" ? undefined : "secundario"} aria-pressed={modo === "foco"} onClick={() => trocarModo("foco")}>
+            Um por vez
+          </button>
+          <button type="button" className={modo === "lista" ? undefined : "secundario"} aria-pressed={modo === "lista"} onClick={() => trocarModo("lista")}>
+            Lista
+          </button>
+        </div>
+      </div>
+
+      {modo === "foco" &&
+        treino.exercicios[indice] &&
+        (() => {
+          const e = treino.exercicios[indice]!;
+          const ex = estado?.trocados.includes(e.id) && e.alternativo ? e.alternativo : e.exercicio;
+          return (
+            <Palco
+              ex={ex}
+              posicao={indice + 1}
+              total={treino.exercicios.length}
+              decorrido={decorrido}
+              pausada={pausada}
+              onAnterior={() => setIndice((a) => Math.max(0, a - 1))}
+              onPausar={() => setPausada((p) => !p)}
+              onProximo={() => setIndice((a) => Math.min(treino.exercicios.length - 1, a + 1))}
+            />
+          );
+        })()}
 
       {treino.exercicios.map((e, i) => {
+        if (modo === "foco" && i !== indice) return null;
         const trocado = estado?.trocados.includes(e.id) ?? false;
         const ex = trocado && e.alternativo ? e.alternativo : e.exercicio;
         return (
@@ -286,7 +416,12 @@ export function Execucao({ treino }: { treino: TreinoDoPrograma }) {
               {e.ultima_carga != null && ` · última carga ${String(e.ultima_carga).replace(".", ",")} kg`}
             </p>
             {e.observacoes && <p>{e.observacoes}</p>}
-            <Midia url={ex.midia_url} nome={ex.nome} />
+            {modo === "lista" && (
+              <>
+                <Animacao url={ex.animacao_url} capa={ex.animacao_capa_url} midia={ex.midia_url} nome={ex.nome} />
+                <Musculos principais={ex.musculos} secundarios={ex.musculos_secundarios} />
+              </>
+            )}
             {ex.instrucoes && (
               <details>
                 <summary>Como fazer</summary>
