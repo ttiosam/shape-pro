@@ -71,7 +71,7 @@ export function FormTipoConta({
       ))}
 
       {pedeRegistro && (
-        <div className="cartao" style={{ background: "var(--cor-fundo)" }}>
+        <div className="cartao" style={{ background: "var(--grad-escuro)" }}>
           <p style={{ marginTop: 0 }}>
             <strong>Registro no conselho</strong>{" "}
             <span className="suave">

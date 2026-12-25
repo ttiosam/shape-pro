@@ -53,8 +53,8 @@ export async function GET(req: Request) {
 
   return new ImageResponse(
     (
-      <div style={{ width: 1080, height: 1920, display: "flex", flexDirection: "column", background: "#00A7E1", color: "#00171F", fontFamily: "Outfit", padding: "120px 90px 110px", position: "relative" }}>
-        <div style={{ position: "absolute", right: -200, top: 560, width: 760, height: 760, borderRadius: 180, background: "#007EA7", transform: "rotate(18deg)", display: "flex" }} />
+      <div style={{ width: 1080, height: 1920, display: "flex", flexDirection: "column", backgroundImage: "linear-gradient(160deg, #52CDF8 0%, #00A7E1 45%, #0092C6 100%)", color: "#00171F", fontFamily: "Outfit", padding: "120px 90px 110px", position: "relative" }}>
+        <div style={{ position: "absolute", right: -200, top: 560, width: 760, height: 760, borderRadius: 180, backgroundImage: "linear-gradient(145deg, #0089B5 0%, #005F85 100%)", boxShadow: "0 0 90px rgba(0, 23, 31, 0.35)", transform: "rotate(18deg)", display: "flex" }} />
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={logoSrc} width={300} height={251} style={{ position: "relative" }} />
         <div style={{ display: "flex", alignItems: "center", marginTop: 70, position: "relative" }}>
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
           <span style={{ fontFamily: "Anton", fontSize: 96, textTransform: "uppercase", lineHeight: 1.1 }}>{linha}</span>
           <span style={{ fontFamily: "Anton", fontSize: tamanhoDestaque(destaque), color: "#FFFFFF", textTransform: "uppercase", lineHeight: 1.05 }}>{destaque}</span>
         </div>
-        <div style={{ display: "flex", background: "#00171F", color: "#FFFFFF", borderRadius: 64, padding: "48px 44px", marginTop: 70, position: "relative" }}>
+        <div style={{ display: "flex", backgroundImage: "linear-gradient(150deg, #002A3B 0%, #00171F 60%, #000F15 100%)", boxShadow: "0 0 70px rgba(0, 23, 31, 0.45)", color: "#FFFFFF", borderRadius: 64, padding: "48px 44px", marginTop: 70, position: "relative" }}>
           {numeros.map(([n, r]) => (
             <div key={r} style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 20 }}>
               <span style={{ fontFamily: "Anton", fontSize: n.length > 5 ? 56 : 84, color: "#00A7E1", lineHeight: 1.1 }}>{n}</span>

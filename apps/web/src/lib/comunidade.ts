@@ -13,10 +13,10 @@ export function quandoRelativo(iso: string, agora = new Date()): string {
 }
 
 export const CORES_COMUNIDADE: Record<string, string> = {
-  azul: "var(--cor-destaque)",
-  claro: "var(--cor-claro)",
-  branco: "#FFFFFF",
-  marinho: "var(--cor-superficie-2)",
+  azul: "var(--grad-destaque)",
+  claro: "var(--grad-claro)",
+  branco: "var(--grad-branco)",
+  marinho: "var(--grad-superficie-2)",
 };
 
 export const MOTIVOS_DENUNCIA: Record<string, string> = {
