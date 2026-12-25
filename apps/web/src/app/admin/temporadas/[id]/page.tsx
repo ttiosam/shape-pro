@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { loja, planosAtivos } from "@/lib/dados";
 import { paraCampo, TAMANHO_UNICO } from "@/lib/temporadas";
 import { EnviarArte } from "../EnviarArte";
+import { EscolhaBanner } from "../EscolhaBanner";
 import {
-  criarConteudo, criarProduto, excluirConteudo, excluirProduto, excluirTemporada, publicarTemporada, removerTamanho, salvarAcessos, salvarConteudo, salvarMissoes, salvarProduto, salvarTemporada, salvarYoutube,
+  criarConteudo, criarProduto, excluirConteudo, excluirProduto, excluirTemporada, publicarTemporada, removerTamanho, salvarAcessos, salvarBannerTipo, salvarConteudo, salvarMissoes, salvarProduto, salvarTemporada, salvarYoutube,
 } from "../acoes";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +80,8 @@ export default async function ConfigurarTemporada({
   const publicada = t.status === "publicada";
 
   const falta = [
-    !t.banner_path && !t.banner_video_path && "banner do Início (trecho em vídeo ou imagem)",
+    t.banner_tipo === "video" && !t.banner_video_path && "vídeo do banner",
+    !t.banner_path && "imagem do banner",
     !t.capa_path && "capa da página",
     !t.video_path && !t.video_youtube && "vídeo de lançamento",
     ...produtos.flatMap((p) => [
@@ -89,6 +91,11 @@ export default async function ConfigurarTemporada({
       p.produto_tamanho.every((z) => z.quantidade === 0) && `quantidade: ${p.nome}`,
     ]),
   ].filter(Boolean) as string[];
+
+  const noBanner =
+    t.banner_tipo === "video" && t.banner_video_path
+      ? "o vídeo, sem som"
+      : `${t.banner_path ? "a imagem" : "o nome da temporada em um fundo padrão, porque falta a imagem"}${t.banner_tipo === "video" ? ". O vídeo entra assim que você enviar" : ""}`;
 
   let n = 0;
   return (
@@ -147,10 +154,24 @@ export default async function ConfigurarTemporada({
         </form>
       </Secao>
 
-      <Secao n={++n} titulo="Artes e vídeo" sub="Crie cada arte na medida indicada e anexe aqui. O app não escreve nada por cima delas.">
+      <Secao n={++n} titulo="Banner do Início" sub="Escolha entre vídeo e imagem. Você pode deixar os dois enviados e trocar quando quiser.">
+        <div className="estado-atual">
+          <span className="suave">O banner mostra:</span>
+          <span>{noBanner}.</span>
+        </div>
+        <form action={salvarBannerTipo} className="pilha" key={t.banner_tipo}>
+          <input type="hidden" name="id" value={t.id} />
+          <EscolhaBanner atual={t.banner_tipo} />
+          <div className="acoes-form"><button>Salvar escolha</button></div>
+        </form>
         <div className="artes">
           <EnviarArte tipo="trecho" id={t.id} pasta={t.id} atual={t.banner_video_path} />
           <EnviarArte tipo="banner" id={t.id} pasta={t.id} atual={t.banner_path} />
+        </div>
+      </Secao>
+
+      <Secao n={++n} titulo="Página da temporada: artes e vídeo" sub="Crie cada arte na medida indicada e anexe aqui. O app não escreve nada por cima delas.">
+        <div className="artes">
           <EnviarArte tipo="capa" id={t.id} pasta={t.id} atual={t.capa_path} />
           <EnviarArte tipo="video" id={t.id} pasta={t.id} atual={t.video_path} />
           <EnviarArte tipo="video_capa" id={t.id} pasta={t.id} atual={t.video_capa_path} />

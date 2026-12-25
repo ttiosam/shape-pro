@@ -79,6 +79,14 @@ describe("temporada", () => {
     await db.query("delete from loja.temporada where id = $1", [t]);
   });
 
+  it("banner: o trecho em vídeo só sai quando o admin escolhe vídeo", async () => {
+    await db.query("update loja.temporada set banner_path = 'a.jpg', banner_video_path = 'a.mp4' where id = $1", [temporada]);
+    expect(await ver(admin, temporada)).toMatchObject({ banner_path: "a.jpg", banner_video_path: "a.mp4" });
+    await db.query("update loja.temporada set banner_tipo = 'imagem' where id = $1", [temporada]);
+    expect(await ver(admin, temporada)).toMatchObject({ banner_path: "a.jpg", banner_video_path: null });
+    await db.query("update loja.temporada set banner_tipo = 'video', banner_path = null, banner_video_path = null where id = $1", [temporada]);
+  });
+
   it("cada plano abre no seu dia", async () => {
     await abrirEm(5);
     await estoque(10);

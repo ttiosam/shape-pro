@@ -5,7 +5,7 @@ export const BUCKET_TEMPORADAS = "temporadas";
 /** Vídeos da temporada: medida, limite de peso e dica mostrada no admin. */
 export const VIDEOS = {
   video: { nome: "Vídeo de lançamento", largura: 1080, altura: 1920, mb: 50, dica: "MP4 vertical de até 50 MB. Horizontal também funciona. Aceita link do YouTube." },
-  trecho: { nome: "Trecho do vídeo no banner", largura: 1080, altura: 720, mb: 8, dica: "MP4 (H.264) de 6 a 10 segundos e até 8 MB. Toca sem som e recomeça sozinho." },
+  trecho: { nome: "Vídeo do banner", largura: 1080, altura: 720, mb: 8, dica: "MP4 (H.264) de 6 a 10 segundos e até 8 MB. Toca sem som e recomeça sozinho." },
 } as const;
 export type TipoVideo = keyof typeof VIDEOS;
 
@@ -66,7 +66,7 @@ export interface Temporada {
 
 /** Medidas de cada arte, mostradas no admin e usadas para ajustar a imagem no envio. */
 export const ARTES = {
-  banner: { nome: "Banner do Início", largura: 1080, altura: 720, dica: "JPG ou PNG. Com o trecho em vídeo, vira a imagem de abertura dele." },
+  banner: { nome: "Imagem do banner", largura: 1080, altura: 720, dica: "JPG ou PNG. Também abre o vídeo do banner enquanto ele carrega." },
   capa: { nome: "Capa da página da temporada", largura: 1080, altura: 1080, dica: "JPG ou PNG. Inclua o nome da temporada na arte." },
   conteudo: { nome: "Imagem do conteúdo", largura: 1080, altura: 720, dica: "JPG ou PNG." },
   foto: { nome: "Foto do produto", largura: 1080, altura: 1080, dica: "JPG ou PNG, com o produto centralizado." },

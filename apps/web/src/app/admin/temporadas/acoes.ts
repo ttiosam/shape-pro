@@ -11,6 +11,8 @@ const inteiro = (f: FormData, k: string) => {
   return /^\d+$/.test(v) ? Number(v) : null;
 };
 
+const bannerTipo = (f: FormData) => (f.get("banner_tipo") === "imagem" ? "imagem" : "video");
+
 function voltar(id: string | null, erro?: { message: string } | string | null, ok?: string): never {
   const base = id ? `/admin/temporadas/${id}` : "/admin/temporadas";
   revalidatePath("/admin/temporadas");
@@ -26,7 +28,7 @@ export async function criarTemporada(f: FormData) {
   const { data: ultima } = await db.from("temporada").select("numero").order("numero", { ascending: false }).limit(1).maybeSingle();
   const { data, error } = await db
     .from("temporada")
-    .insert({ numero: (ultima?.numero ?? 0) + 1, nome: texto(f, "nome"), inicio: texto(f, "inicio"), fim: texto(f, "fim"), missao_treinos: 36, missao_semanas: 10 })
+    .insert({ numero: (ultima?.numero ?? 0) + 1, nome: texto(f, "nome"), inicio: texto(f, "inicio"), fim: texto(f, "fim"), missao_treinos: 36, missao_semanas: 10, banner_tipo: bannerTipo(f) })
     .select("id")
     .single();
   if (error) voltar(null, error);
@@ -42,6 +44,14 @@ export async function salvarTemporada(f: FormData) {
     .update({ nome: texto(f, "nome"), chamada: texto(f, "chamada") || null, inicio: texto(f, "inicio"), fim: texto(f, "fim") })
     .eq("id", id);
   voltar(id, error, "Tema e datas salvos.");
+}
+
+export async function salvarBannerTipo(f: FormData) {
+  await exigirPapel("admin");
+  const id = texto(f, "id");
+  const tipo = bannerTipo(f);
+  const { error } = await (await loja()).from("temporada").update({ banner_tipo: tipo }).eq("id", id);
+  voltar(id, error, tipo === "video" ? "O banner vai mostrar o vídeo." : "O banner vai mostrar a imagem.");
 }
 
 export async function salvarMissoes(f: FormData) {
