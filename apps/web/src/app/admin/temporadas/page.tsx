@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loja } from "@/lib/dados";
 import { ARTES, diaCurto, meioDia, VIDEOS } from "@/lib/temporadas";
 import { criarTemporada } from "./acoes";
+import { EscolhaBanner } from "./EscolhaBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,8 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
             <input name="fim" type="date" required />
           </label>
         </div>
+        <EscolhaBanner />
+        <p className="suave pequeno" style={{ margin: 0 }}>Se o vídeo ainda não estiver pronto, o app mostra a imagem. Dá para trocar quando quiser.</p>
         <div className="acoes-form">
           <button>Criar rascunho</button>
           <span className="suave pequeno">Os clientes só veem depois que você publicar.</span>
