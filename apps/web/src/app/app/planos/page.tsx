@@ -36,7 +36,7 @@ export default async function Planos({ searchParams }: { searchParams: Promise<{
 
       <div className="grade">
         {planos.map((p) => (
-          <section key={p.id} className="cartao" style={escolhido === p.codigo ? { borderColor: "var(--cor-destaque)" } : undefined}>
+          <section key={p.id} className={`cartao${escolhido === p.codigo ? " destaque" : ""}`}>
             <h2 style={{ marginTop: 0 }}>{p.nome}</h2>
             <p>{p.descricao}</p>
             <ul>

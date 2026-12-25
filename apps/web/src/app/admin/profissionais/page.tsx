@@ -93,7 +93,7 @@ export default async function Profissionais({
           <ul className="lista-pessoas">
             {pendentes.map((p) => (
               <li key={p.usuario_id}>
-                <div style={{ background: "var(--cor-fundo)" }}>
+                <div style={{ background: "var(--grad-escuro)" }}>
                   <Pessoa p={p} />
                   <span className="suave pequeno">{p.usuario?.email}</span>
                   <BotaoStatus id={p.usuario_id} status="ativo" rotulo="Aprovar" />
@@ -176,7 +176,7 @@ export default async function Profissionais({
           <ul className="lista-pessoas">
             {suspensos.map((p) => (
               <li key={p.usuario_id}>
-                <div style={{ background: "var(--cor-fundo)", gridTemplateColumns: "minmax(0,1fr) auto" }}>
+                <div style={{ background: "var(--grad-escuro)", gridTemplateColumns: "minmax(0,1fr) auto" }}>
                   <Pessoa p={p} />
                   <BotaoStatus id={p.usuario_id} status="ativo" rotulo="Reativar" secundario />
                 </div>
