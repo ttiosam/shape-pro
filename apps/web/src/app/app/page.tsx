@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ehResponsavelTecnico, engajamento, planoAtivo, saude, usuarioAtual, type Usuario } from "@/lib/dados";
+import { ehResponsavelTecnico, engajamento, loja, planoAtivo, saude, usuarioAtual, type Usuario } from "@/lib/dados";
 import { NOMES_PAPEL } from "@/lib/regras";
 import { progressoNivel } from "@/lib/gamificacao";
 import { fraseDaSemana, passosDoComeco, saudacao, semanaAtual, type Painel } from "@/lib/painel";
@@ -8,6 +8,8 @@ import { andamentoCiclo, textoReavaliacao, type Ciclo } from "@/lib/ciclo";
 import { Avatar } from "@/components/Avatar";
 import { EnviarFotoPendente } from "@/components/EnviarFotoPendente";
 import { CartaoPost, type PostDoFeed } from "@/components/CartaoPost";
+import { BannerTemporada } from "@/components/Temporada";
+import type { Temporada } from "@/lib/temporadas";
 import { programaAtual } from "./treino/dados";
 
 export const dynamic = "force-dynamic";
@@ -99,12 +101,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   }
 
   const db = await saude();
-  const [{ data: painelBruto }, plano, programa, { data: hist }, { data: cicloR }] = await Promise.all([
+  const [{ data: painelBruto }, plano, programa, { data: hist }, { data: cicloR }, { data: temporada }] = await Promise.all([
     eng.rpc("meu_painel"),
     planoAtivo(),
     programaAtual(),
     db.rpc("historico_execucoes", { p_limite: 1 }),
     db.rpc("ciclo_atual"),
+    (await loja()).rpc("ver_temporada"),
   ]);
   const ciclo = cicloR as Ciclo | null;
   const andamento = ciclo ? andamentoCiclo(ciclo, painelBruto ? (painelBruto as Painel).hoje : new Date().toISOString().slice(0, 10)) : null;
@@ -133,6 +136,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         naoLidas={naoLidas ?? 0}
         subtitulo={painel.semanas_seguidas > 0 ? "Bora manter a sequência?" : "Pronto para evoluir hoje?"}
       />
+
+      {temporada && <BannerTemporada t={temporada as Temporada} />}
 
       <div className="dupla">
         <div className="cartao-cor azul sequencia">

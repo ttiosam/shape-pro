@@ -23,8 +23,8 @@ export interface PostDoFeed {
 
 /** Selo da conquista dentro do post: o mesmo desenho do card para Stories. */
 export function SeloConquista({ c }: { c: NonNullable<PostDoFeed["conquista"]> }) {
-  const rotulo = { nivel: "nível", semanas: "semanas", treinos: "treinos", desafio: "desafio" }[c.tipo] ?? "";
-  const grande = c.tipo === "desafio" ? "✓" : c.valor;
+  const rotulo = { nivel: "nível", semanas: "semanas", treinos: "treinos", desafio: "desafio", temporada: "selo" }[c.tipo] ?? "";
+  const grande = c.tipo === "desafio" || c.tipo === "temporada" ? "✓" : c.valor;
   return (
     <div className="selo-conquista">
       <div className="selo-numero" aria-hidden="true">

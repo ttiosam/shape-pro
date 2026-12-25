@@ -532,6 +532,8 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .opcao span { display: grid; gap: 2px; }
 .opcao small { color: var(--cor-texto-suave); font-size: 0.82rem; line-height: 1.35; }
 .campos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); align-items: end; }
+.campos label { min-width: 0; }
+.campos input, .campos select { width: 100%; min-width: 0; }
 .acoes-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .etiqueta.ok { border-color: var(--cor-claro); color: var(--cor-claro); }
 .etiqueta.alerta { border-color: var(--cor-alerta); color: var(--cor-alerta); }
@@ -644,3 +646,81 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
   body::before { display: none; }
   *, *::before, *::after { box-shadow: none !important; }
 }
+
+/* ---------- Temporadas temáticas ---------- */
+.temporada { max-width: 640px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.temporada > * { min-width: 0; }
+.temporada .voltar { justify-self: start; margin: 0; }
+.temporada section { display: grid; gap: 12px; }
+.temporada h2 { margin: 8px 0 0; }
+.arte-padrao {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; overflow: hidden;
+  width: 100%; aspect-ratio: 3 / 2; padding: 20px; background: var(--grad-destaque); color: var(--cor-fundo);
+}
+.arte-padrao svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arte-padrao .rotulo { position: relative; font-weight: 700; font-size: 1rem; }
+.arte-padrao strong {
+  position: relative; font-family: var(--fonte-titulo); font-weight: 400; text-transform: uppercase; line-height: 1;
+  font-size: clamp(2.6rem, 13vw, 4.6rem); max-width: 6.5em; overflow-wrap: anywhere;
+}
+.banner-temporada {
+  display: block; overflow: hidden; border-radius: 26px; background: var(--grad-escuro); color: var(--cor-texto);
+  text-decoration: none; box-shadow: var(--sombra-destaque);
+}
+.banner-temporada:hover { text-decoration: none; }
+.banner-temporada img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.banner-temporada-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 18px; }
+.banner-temporada-pe > span:first-child { display: grid; line-height: 1.3; min-width: 0; font-weight: 400; }
+.banner-temporada-pe .botao { flex: 1 0 auto; text-align: center; }
+.capa-temporada, .foto-produto { overflow: hidden; border-radius: 26px; background: var(--grad-escuro); box-shadow: var(--sombra-destaque); }
+.capa-temporada img, .foto-produto img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.capa-temporada .periodo { display: grid; gap: 8px; padding: 14px 18px 18px; }
+.chamada-temporada { margin: 0; font-size: 1.1rem; }
+.video-temporada { display: block; width: 100%; max-width: 420px; justify-self: center; border: 0; border-radius: var(--raio); background: #000; box-shadow: var(--sombra-2); max-height: 80vh; }
+.video-temporada.youtube { max-width: none; aspect-ratio: 16 / 9; }
+.inicial { display: inline-block; }
+.inicial::first-letter { text-transform: uppercase; }
+.conteudo-temporada { display: grid; gap: 10px; }
+.conteudo-temporada img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; }
+.conteudo-temporada h3, .conteudo-temporada p { margin: 0; }
+.conteudo-temporada .quando { font-weight: 700; color: var(--cor-link); }
+.conteudo-temporada .texto { white-space: pre-line; }
+.conteudo-temporada .botao { justify-self: start; }
+.acessos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acessos li { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: var(--grad-superficie); box-shadow: var(--sombra-1); }
+.acessos li > .numero-grande { width: 4.2em; flex: none; font-size: 1.45rem; text-transform: uppercase; }
+.acessos li > span:last-child { display: grid; line-height: 1.3; }
+.acessos li > span:last-child > span { font-size: 0.9rem; color: var(--cor-texto-suave); }
+.acessos li.meu { background: var(--grad-destaque); color: var(--cor-fundo); }
+.acessos li.meu > span:last-child > span { color: inherit; }
+.missoes { list-style: none; margin: 0; display: grid; gap: 18px; }
+.missoes li { display: grid; gap: 8px; }
+.selo-temporada { display: flex; align-items: center; gap: 16px; }
+.selo-temporada img, .selo-temporada svg { flex: none; object-fit: contain; }
+.selo-temporada .bloqueado { filter: grayscale(1); opacity: 0.55; }
+.tamanhos { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tamanhos legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.tamanhos label { position: relative; flex: 1 1 56px; }
+.tamanhos input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.tamanhos span {
+  display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 12px; border-radius: 16px;
+  background: var(--grad-superficie-2); font-weight: 700; font-size: 1.05rem; box-shadow: var(--sombra-1);
+}
+.tamanhos input:checked + span { background: var(--grad-destaque); color: var(--cor-fundo); }
+.tamanhos input:focus-visible + span { outline: 3px solid var(--cor-claro); outline-offset: 2px; }
+.tamanhos input:disabled + span { opacity: 0.4; text-decoration: line-through; }
+
+/* Admin: envio das artes com a medida de cada uma */
+.artes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.arte { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 16px; background: var(--grad-escuro); box-shadow: var(--sombra-dentro); }
+.arte .medida { font-family: var(--fonte-titulo); font-size: 1.3rem; color: var(--cor-link); }
+.arte .quadro {
+  height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden;
+  background: rgb(255 255 255 / 0.04);
+}
+.arte .quadro img, .arte .quadro video { max-width: 100%; max-height: 100%; display: block; }
+.arte .molde { max-width: 100%; border: 2px dashed var(--cor-borda); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--cor-texto-suave); font-size: 0.85rem; }
+.barras-tamanho { display: grid; gap: 8px; }
+.barras-tamanho > div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) 2.5em; gap: 10px; align-items: center; }
+.barras-tamanho .trilho { height: 18px; }
+.barras-tamanho .trilho > span { display: block; height: 100%; border-radius: 6px; background: var(--grad-destaque); }
