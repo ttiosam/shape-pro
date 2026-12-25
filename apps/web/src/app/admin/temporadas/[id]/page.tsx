@@ -79,7 +79,7 @@ export default async function ConfigurarTemporada({
   const publicada = t.status === "publicada";
 
   const falta = [
-    !t.banner_path && "banner do Início",
+    !t.banner_path && !t.banner_video_path && "banner do Início (trecho em vídeo ou imagem)",
     !t.capa_path && "capa da página",
     !t.video_path && !t.video_youtube && "vídeo de lançamento",
     ...produtos.flatMap((p) => [
@@ -149,6 +149,7 @@ export default async function ConfigurarTemporada({
 
       <Secao n={++n} titulo="Artes e vídeo" sub="Crie cada arte na medida indicada e anexe aqui. O app não escreve nada por cima delas.">
         <div className="artes">
+          <EnviarArte tipo="trecho" id={t.id} pasta={t.id} atual={t.banner_video_path} />
           <EnviarArte tipo="banner" id={t.id} pasta={t.id} atual={t.banner_path} />
           <EnviarArte tipo="capa" id={t.id} pasta={t.id} atual={t.capa_path} />
           <EnviarArte tipo="video" id={t.id} pasta={t.id} atual={t.video_path} />

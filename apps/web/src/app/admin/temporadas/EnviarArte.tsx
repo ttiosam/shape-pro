@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseNavegador } from "@/lib/supabase/browser";
-import { ARTES, BUCKET_TEMPORADAS, LIMITE_VIDEO, proporcaoCerta, recorteCentral, urlTemporada, type TipoArte } from "@/lib/temporadas";
+import { ARTES, BUCKET_TEMPORADAS, proporcaoCerta, recorteCentral, urlTemporada, VIDEOS, type TipoArte, type TipoVideo } from "@/lib/temporadas";
 import { definirArquivo } from "./acoes";
 
 /** Ajusta a imagem para a medida da arte (recorte central se a proporção for outra). */
@@ -41,15 +41,13 @@ async function enviar(pasta: string, blob: Blob, ext: string): Promise<string> {
 }
 
 /** Uma arte da temporada (ou o vídeo): medida em pixels, prévia e envio. */
-export function EnviarArte({ tipo, id, pasta, atual }: { tipo: TipoArte | "video"; id: string; pasta: string; atual: string | null }) {
+export function EnviarArte({ tipo, id, pasta, atual }: { tipo: TipoArte | TipoVideo; id: string; pasta: string; atual: string | null }) {
   const router = useRouter();
   const [estado, setEstado] = useState<"parado" | "enviando">("parado");
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const video = tipo === "video";
-  const arte = video
-    ? { nome: "Vídeo de lançamento", largura: 1080, altura: 1920, dica: "MP4 vertical de até 50 MB. Horizontal também funciona." }
-    : ARTES[tipo];
+  const video = tipo === "video" || tipo === "trecho" ? VIDEOS[tipo] : null;
+  const arte = video ?? ARTES[tipo as TipoArte];
   const campo = `arte-${tipo}-${id}`;
   const url = urlTemporada(atual);
 
@@ -75,13 +73,13 @@ export function EnviarArte({ tipo, id, pasta, atual }: { tipo: TipoArte | "video
     if (!arquivo) return;
     setAviso(null);
     void trocar(async () => {
-      if (tipo === "video") {
+      if (video) {
         if (!["video/mp4", "video/webm"].includes(arquivo.type)) throw new Error("Envie o vídeo em MP4.");
-        if (arquivo.size > LIMITE_VIDEO)
-          throw new Error(`O vídeo tem ${Math.round(arquivo.size / 1024 / 1024)} MB e o limite é 50 MB. Exporte menor ou use o link do YouTube.`);
+        if (arquivo.size > video.mb * 1024 * 1024)
+          throw new Error(`O vídeo tem ${Math.ceil(arquivo.size / 1024 / 1024)} MB e o limite é ${video.mb} MB. Exporte uma versão mais leve${tipo === "video" ? " ou use o link do YouTube" : ""}.`);
         return enviar(pasta, arquivo, arquivo.type === "video/webm" ? "webm" : "mp4");
       }
-      const { blob, aviso: a } = await ajustar(tipo, arquivo);
+      const { blob, aviso: a } = await ajustar(tipo as TipoArte, arquivo);
       setAviso(a);
       return enviar(pasta, blob, tipo === "selo" ? "png" : "jpg");
     });

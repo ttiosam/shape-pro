@@ -67,7 +67,7 @@ export async function salvarYoutube(f: FormData) {
   voltar(id, error, video ? "Vídeo do YouTube ligado à temporada." : "Link removido.");
 }
 
-const COLUNAS = { banner: "banner_path", capa: "capa_path", selo: "selo_path", video: "video_path", video_capa: "video_capa_path" } as const;
+const COLUNAS = { banner: "banner_path", trecho: "banner_video_path", capa: "capa_path", selo: "selo_path", video: "video_path", video_capa: "video_capa_path" } as const;
 
 /** Grava (ou tira) o arquivo já enviado ao bucket. Devolve o erro, se houver. */
 export async function definirArquivo(tipo: keyof typeof COLUNAS | "foto" | "conteudo", id: string, path: string | null): Promise<string | null> {

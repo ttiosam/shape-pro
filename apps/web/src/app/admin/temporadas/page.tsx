@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loja } from "@/lib/dados";
-import { ARTES, diaCurto, meioDia } from "@/lib/temporadas";
+import { ARTES, diaCurto, meioDia, VIDEOS } from "@/lib/temporadas";
 import { criarTemporada } from "./acoes";
 
 export const dynamic = "force-dynamic";
@@ -91,7 +91,7 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
           </tr>
         </thead>
         <tbody>
-          {Object.values(ARTES).map((a) => (
+          {[...Object.values(VIDEOS), ...Object.values(ARTES)].map((a) => (
             <tr key={a.nome}>
               <td>{a.nome}</td>
               <td>
@@ -102,13 +102,6 @@ export default async function Temporadas({ searchParams }: { searchParams: Promi
               <td>{a.dica}</td>
             </tr>
           ))}
-          <tr>
-            <td>Vídeo de lançamento</td>
-            <td>
-              <strong>1080 × 1920</strong>
-            </td>
-            <td>MP4 vertical de até 50 MB, ou link do YouTube.</td>
-          </tr>
         </tbody>
       </table>
     </main>

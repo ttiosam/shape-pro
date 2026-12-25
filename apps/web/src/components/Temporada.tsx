@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TrechoVideo from "@/components/TrechoVideo";
 import { andamento, diaPorExtenso, meioDia, urlTemporada, type Temporada } from "@/lib/temporadas";
 
 /** Fundo padrão enquanto a arte não chega: faixas de movimento na cor da marca. */
@@ -18,26 +19,32 @@ export function ArtePadrao({ nome, numero }: { nome: string; numero: number }) {
   );
 }
 
-/** Banner oficial da temporada no Início: a arte (1080 × 720) e, embaixo, o botão para a página do evento. */
+/** Banner oficial no Início (1080 × 720): trecho do vídeo sem som, ou a arte. Embaixo, o botão para a página do evento. */
 export function BannerTemporada({ t }: { t: Temporada }) {
   const arte = urlTemporada(t.banner_path);
+  const trecho = urlTemporada(t.banner_video_path);
   const a = andamento(t);
   return (
-    <Link href="/app/temporada" className="banner-temporada">
-      {arte ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={arte} alt="" width={1080} height={720} />
-      ) : (
-        <ArtePadrao nome={t.nome} numero={t.numero} />
-      )}
-      <span className="banner-temporada-pe">
-        <span>
-          <strong>Temporada {t.nome}</strong>
-          <span>{a.comecou ? `Semana ${a.semana} de ${a.semanas}` : `Começa em ${diaPorExtenso(meioDia(t.inicio))}`}</span>
+    <div className="banner-temporada">
+      {trecho && <TrechoVideo src={trecho} capa={arte} />}
+      <Link href="/app/temporada">
+        {trecho ? (
+          <span className="espaco-trecho" />
+        ) : arte ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={arte} alt="" width={1080} height={720} />
+        ) : (
+          <ArtePadrao nome={t.nome} numero={t.numero} />
+        )}
+        <span className="banner-temporada-pe">
+          <span>
+            <strong>Temporada {t.nome}</strong>
+            <span>{a.comecou ? `Semana ${a.semana} de ${a.semanas}` : `Começa em ${diaPorExtenso(meioDia(t.inicio))}`}</span>
+          </span>
+          <span className="botao">Ver a temporada</span>
         </span>
-        <span className="botao">Ver a temporada</span>
-      </span>
-    </Link>
+      </Link>
+    </div>
   );
 }
 

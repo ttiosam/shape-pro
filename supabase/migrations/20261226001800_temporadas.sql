@@ -21,6 +21,8 @@ create table loja.temporada (
   status         text not null default 'rascunho' check (status in ('rascunho', 'publicada')),
   -- Artes no bucket "temporadas": banner 1080x720, capa 1080x1080, selo 512x512.
   banner_path    text,
+  -- Trecho curto e sem som que toca no banner; a imagem do banner vira a capa dele.
+  banner_video_path text,
   capa_path      text,
   selo_path      text,
   -- Vídeo de lançamento: arquivo no bucket "temporadas" ou link do YouTube.
@@ -253,7 +255,7 @@ begin
   end if;
   return jsonb_build_object(
     'id', t.id, 'numero', t.numero, 'nome', t.nome, 'chamada', t.chamada, 'inicio', t.inicio, 'fim', t.fim,
-    'status', t.status, 'hoje', loja.hoje(), 'banner_path', t.banner_path, 'capa_path', t.capa_path,
+    'status', t.status, 'hoje', loja.hoje(), 'banner_path', t.banner_path, 'banner_video_path', t.banner_video_path, 'capa_path', t.capa_path,
     'selo_path', t.selo_path, 'video_path', t.video_path, 'video_youtube', t.video_youtube, 'video_capa_path', t.video_capa_path,
     'missoes', jsonb_build_object(
       'treinos_meta', t.missao_treinos, 'treinos', engajamento.treinos_no_periodo(u, t.inicio, t.fim),
