@@ -27,6 +27,10 @@ export function chamadaDoCard(c: ConquistaCard): { linha: string; destaque: stri
       return { linha: "Já são", destaque: `${c.valor} treinos` };
     case "desafio":
       return { linha: "Desafio concluído", destaque: c.valor };
+    case "temporada":
+      return { linha: "Ganhei o selo", destaque: c.valor };
+    case "pre_save":
+      return { linha: "Fiz o pré-save", destaque: c.valor };
     default:
       return { linha: "Nova conquista", destaque: c.titulo };
   }

@@ -52,10 +52,11 @@ export const SECOES_ADMIN: SecaoMenu[] = [
   },
   {
     titulo: "Engajamento",
-    dica: "Conquistas e comunidade",
+    dica: "Temporadas, conquistas e comunidade",
     cor: CORES_SECAO.laranja,
     icone: "★",
     links: [
+      { href: "/admin/temporadas", nome: "Temporadas" },
       { href: "/admin/gamificacao", nome: "Gamificação e loja" },
       { href: "/admin/comunidades", nome: "Comunidades" },
     ],

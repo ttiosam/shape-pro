@@ -69,3 +69,6 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
       protocolo, bioimpedância e circunferências; testes de força e cardio ainda não entram).
 - [ ] Clientes de cidades sem loja Shape: decidir se ficam na loja mais próxima ou num grupo "online" (afeta ranking e eventos).
 - [ ] Revisar o teto de 300 coins depois de 2 ou 3 meses com o treino a 8 coins e as missões e eventos no ar.
+- [ ] Temporada "Em Movimento": enviar artes, vídeo, foto, preço, data do lançamento e quantidade por tamanho em `/admin/temporadas` antes de publicar.
+- [ ] Temporadas: a missão "ir a um evento" depende do módulo de eventos com check-in (M4).
+- [ ] Temporadas: o estoque é um total somando as lojas. Confirmar se é preciso separar por loja.

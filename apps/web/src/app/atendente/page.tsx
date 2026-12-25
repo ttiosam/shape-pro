@@ -1,13 +1,19 @@
 import { redirect } from "next/navigation";
 import { loja } from "@/lib/dados";
 import { descreverBeneficio, normalizarCodigo, tipoDeCodigo, type TipoRecompensa } from "@/lib/gamificacao";
+import { reais } from "@/lib/pagamentos/gateway";
+import { diaEHora, TAMANHO_UNICO } from "@/lib/temporadas";
 import LerQR from "./LerQR";
 
 export const dynamic = "force-dynamic";
 
 interface Consulta {
   encontrado: boolean;
-  tipo?: "cupom" | "membro";
+  tipo?: "cupom" | "membro" | "reserva";
+  produto?: string;
+  tamanho?: string;
+  preco_centavos?: number | null;
+  loja?: string;
   codigo?: string;
   cliente?: string;
   assinatura_ativa?: boolean;
@@ -16,7 +22,7 @@ interface Consulta {
   recompensa?: string;
   recompensa_tipo?: TipoRecompensa;
   recompensa_valor?: number | null;
-  status?: "ativo" | "usado" | "expirado" | "cancelado";
+  status?: keyof typeof STATUS;
   valido_ate?: string;
   usado_em?: string | null;
   loja_valida?: boolean;
@@ -32,7 +38,20 @@ async function validar(form: FormData) {
   redirect(`/atendente?${q}`);
 }
 
-const STATUS = { ativo: "Válido", usado: "Já usado", expirado: "Vencido", cancelado: "Cancelado" } as const;
+async function entregar(form: FormData) {
+  "use server";
+  const lojaId = String(form.get("loja"));
+  const codigo = normalizarCodigo(String(form.get("codigo") ?? ""));
+  const { error } = await (await loja()).rpc("entregar_reserva", { p_codigo: codigo, p_loja: lojaId });
+  const q = new URLSearchParams({ loja: lojaId, codigo });
+  q.set(error ? "erro" : "ok", error ? error.message : "Retirada registrada.");
+  redirect(`/atendente?${q}`);
+}
+
+const STATUS = {
+  ativo: "Válido", usado: "Já usado", expirado: "Vencido", cancelado: "Cancelado",
+  ativa: "Válida", retirada: "Já retirada", vencida: "Vencida", cancelada: "Cancelada",
+} as const;
 
 export default async function Caixa({
   searchParams,
@@ -49,9 +68,10 @@ export default async function Caixa({
   let consulta: Consulta | null = null;
   let erroConsulta: string | null = null;
   if (lojaId && codigo) {
-    if (!tipoDeCodigo(codigo)) erroConsulta = "Código em formato inválido.";
+    const tipo = tipoDeCodigo(codigo);
+    if (!tipo) erroConsulta = "Código em formato inválido.";
     else {
-      const { data, error } = await db.rpc("consultar_codigo", { p_codigo: codigo, p_loja: lojaId });
+      const { data, error } = await db.rpc(tipo === "reserva" ? "consultar_reserva" : "consultar_codigo", { p_codigo: codigo, p_loja: lojaId });
       if (error) erroConsulta = error.message;
       else consulta = data as Consulta;
     }
@@ -59,7 +79,7 @@ export default async function Caixa({
 
   return (
     <main>
-      <h1>Caixa: cupons e cartão de membro</h1>
+      <h1>Caixa: cupons, reservas e cartão de membro</h1>
       {lista.length === 0 && <p className="erro">Você não está vinculado a nenhuma loja. Peça ao administrador.</p>}
       {sp.erro && <p className="erro" role="alert">{sp.erro}</p>}
       {sp.ok && <p className="aviso">{sp.ok}</p>}
@@ -79,7 +99,7 @@ export default async function Caixa({
         )}
         {lista.length === 1 && <input type="hidden" name="loja" value={lojaId} />}
         <label>
-          Código do cupom ou do cartão
+          Código do cupom, da reserva ou do cartão
           <input name="codigo" defaultValue={codigo} autoComplete="off" required autoFocus style={{ textTransform: "uppercase" }} />
         </label>
         <div className="linha">
@@ -92,7 +112,7 @@ export default async function Caixa({
       {consulta && !consulta.encontrado && <p className="erro">Código não encontrado.</p>}
       {consulta?.encontrado && (
         <section className="cartao" aria-live="polite">
-          <h2>{consulta.tipo === "cupom" ? "Cupom" : "Cartão de membro"}</h2>
+          <h2>{consulta.tipo === "cupom" ? "Cupom" : consulta.tipo === "reserva" ? "Reserva da temporada" : "Cartão de membro"}</h2>
           <p>
             Cliente: <strong>{consulta.cliente}</strong>
           </p>
@@ -121,6 +141,32 @@ export default async function Caixa({
                   <input type="hidden" name="loja" value={lojaId} />
                   <input type="hidden" name="codigo" value={consulta.codigo} />
                   <button>Dar baixa no cupom</button>
+                </form>
+              )}
+            </>
+          )}
+          {consulta.tipo === "reserva" && (
+            <>
+              <p>
+                Produto: <strong>{consulta.produto}{consulta.tamanho === TAMANHO_UNICO ? "" : `, tamanho ${consulta.tamanho}`}</strong>
+              </p>
+              {consulta.preco_centavos != null && (
+                <p>
+                  Cobrar: <strong>{reais(Math.round((consulta.preco_centavos * (100 - Number(consulta.desconto_pct ?? 0))) / 100))}</strong>
+                  {Number(consulta.desconto_pct) > 0 && ` (preço cheio ${reais(consulta.preco_centavos)})`}
+                </p>
+              )}
+              <p>
+                Situação: <strong>{STATUS[consulta.status!]}</strong>
+                {consulta.status === "ativa" && ` até ${diaEHora(consulta.valido_ate!)}`}
+                {consulta.usado_em && ` em ${diaEHora(consulta.usado_em)}`}
+              </p>
+              {!consulta.loja_valida && <p className="erro">Esta reserva é para a loja {consulta.loja}.</p>}
+              {consulta.status === "ativa" && consulta.loja_valida && (
+                <form action={entregar}>
+                  <input type="hidden" name="loja" value={lojaId} />
+                  <input type="hidden" name="codigo" value={consulta.codigo} />
+                  <button>Recebi o pagamento e entreguei</button>
                 </form>
               )}
             </>

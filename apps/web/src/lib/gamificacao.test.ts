@@ -51,6 +51,7 @@ describe("códigos do caixa", () => {
     expect(normalizarCodigo(" ab2c-d3ef ")).toBe("AB2CD3EF");
     expect(tipoDeCodigo("AB2CD3EF")).toBe("cupom");
     expect(tipoDeCodigo("MAB2CD3EFG")).toBe("membro");
+    expect(tipoDeCodigo("RAB2CD3EFG")).toBe("reserva");
     expect(tipoDeCodigo("AB10")).toBeNull();
   });
 });

@@ -274,3 +274,10 @@ A chave `service_role` nunca vai para o app do navegador: só o servidor a usa, 
 - Dados de saúde só são lidos por funções que registram o acesso; o titular vê esse registro e o admin também.
 - Extratos de coins e XP, avaliações assinadas e treinos publicados não podem ser alterados; a única exceção é a rotina de exclusão LGPD executada pelo admin.
 - Pontos só por constância; nenhum resultado corporal ou dado médico pontua.
+
+### Temporadas temáticas
+
+- Campanhas de cerca de 3 meses, como eventos: banner oficial no Início (trecho do vídeo em loop, sem som, ou imagem), página da temporada, vídeo de lançamento (arquivo ou YouTube), conteúdos livres, missões de constância com selo e, se houver, produtos.
+- `/admin/temporadas` cria e configura tudo, com a medida em pixels de cada arte. A temporada nasce em rascunho, tem prévia para o admin e só aparece para os clientes depois de publicada.
+- Produto é opcional. Com produto: pré-save grátis, abertura antecipada por plano, reserva com QR (prazo configurável) e pagamento na loja; o `/atendente` lê o mesmo QR e registra a retirada.
+- Regras no schema `loja` (funções `ver_temporada`, `fazer_pre_save`, `reservar`, `entregar_reserva`); o cron `shape-temporadas` avisa a abertura, lembra do prazo e vence as reservas. Artes no bucket público `temporadas`.

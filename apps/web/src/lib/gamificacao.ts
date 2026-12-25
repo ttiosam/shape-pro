@@ -82,8 +82,9 @@ export function normalizarCodigo(texto: string): string {
   return texto.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-export function tipoDeCodigo(codigo: string): "cupom" | "membro" | null {
+export function tipoDeCodigo(codigo: string): "cupom" | "membro" | "reserva" | null {
   if (/^M[A-Z2-9]{9}$/.test(codigo)) return "membro";
+  if (/^R[A-Z2-9]{9}$/.test(codigo)) return "reserva";
   if (/^[A-Z2-9]{8}$/.test(codigo)) return "cupom";
   return null;
 }

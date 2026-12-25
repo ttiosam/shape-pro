@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { engajamento, usuarioAtual } from "@/lib/dados";
+import { engajamento, loja, usuarioAtual } from "@/lib/dados";
+import type { Temporada } from "@/lib/temporadas";
 import { urlAvatar, iniciais } from "@/lib/avatar";
 import { chamadaDoCard, primeiroEUltimoNome, tamanhoDestaque, type ConquistaCard } from "@/lib/stories";
 
@@ -31,6 +32,11 @@ export async function GET(req: Request) {
   } else if (chave) {
     const { data } = await eng.rpc("minhas_conquistas_compartilhaveis");
     conquista = ((data ?? []) as (ConquistaCard & { chave: string })[]).find((c) => c.chave === chave) ?? null;
+  } else if (url.searchParams.get("presave")) {
+    const { data } = await (await loja()).rpc("ver_temporada", { p_temporada: url.searchParams.get("t") });
+    const t = data as Temporada | null;
+    const p = t?.produtos.find((x) => x.id === url.searchParams.get("presave") && x.pre_save);
+    if (t && p) conquista = { tipo: "pre_save", titulo: p.nome, detalhe: `Temporada ${t.nome}`, valor: t.nome };
   }
   if (!conquista) return new Response("Conquista não encontrada", { status: 404 });
 
