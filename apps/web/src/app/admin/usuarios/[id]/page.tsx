@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { core, planosAtivos } from "@/lib/dados";
 import { reais } from "@/lib/pagamentos/gateway";
 import { TIPOS_CONTA, opcoesAtivacao, registroDoCadastro, tipoDaConta } from "@/lib/regras";
-import { ativarAssinatura, cancelarAssinatura, encerrarAvaliador, vincularAluno } from "../../acoes";
+import { ativarAssinatura, cancelarAssinatura, encerrarAvaliador, excluirContaSemMovimento, vincularAluno } from "../../acoes";
 import { FormTipoConta } from "./FormTipoConta";
+import { LinkSenha } from "./LinkSenha";
 
 export const dynamic = "force-dynamic";
 
@@ -54,9 +55,9 @@ export default async function Pessoa({
   const voltar = `/admin/usuarios/${id}`;
   const db = await core();
 
-  const { data: u } = await db.from("usuario").select("id, nome, email, papel, criado_em").eq("id", id).maybeSingle();
+  const { data: u } = await db.from("usuario").select("id, nome, email, telefone, papel, criado_em").eq("id", id).maybeSingle();
   if (!u) notFound();
-  const [{ data: profRow }, { data: assin }, planos, { data: ativosRows }, { data: principal }, { data: avaliadores }] =
+  const [{ data: profRow }, { data: assin }, planos, { data: ativosRows }, { data: principal }, { data: avaliadores }, { data: movimentoRow, error: erroMovimento }] =
     await Promise.all([
       db.from("profissional").select("usuario_id, conselho, cref, cref_uf, cref_status, liberado_motivo").eq("usuario_id", id).maybeSingle(),
       db
@@ -72,6 +73,7 @@ export default async function Pessoa({
         .eq("cref_status", "ativo"),
       db.from("vinculo_aluno_profissional").select("profissional_id, inicio").eq("aluno_id", id).is("fim", null).maybeSingle(),
       db.from("vinculo_avaliador").select("profissional_id, inicio").eq("aluno_id", id).is("fim", null),
+      db.rpc("movimento_da_conta", { p_usuario: id }),
     ]);
 
   const prof = profRow as Prof | null;
@@ -92,6 +94,7 @@ export default async function Pessoa({
   const educadores = profissionais.filter((p) => p.conselho === "CREF");
   const outros = profissionais.filter((p) => p.conselho !== "CREF" && !avals.some((a) => a.profissional_id === p.usuario_id));
   const ehAluno = u.papel === "cliente";
+  const movimento = (movimentoRow ?? []) as string[];
   const statusReg = prof && u.papel === "profissional" ? STATUS_REGISTRO[prof.cref_status] : null;
 
   return (
@@ -274,6 +277,44 @@ export default async function Pessoa({
               </div>
             </form>
           )}
+        </Secao>
+      )}
+
+      {u.papel !== "admin" && (
+        <Secao n={ehAluno ? 4 : 3} titulo="Acesso à conta" sub="Para quem esqueceu a senha ou precisa recomeçar o cadastro.">
+          <div>
+            <strong>Esqueceu a senha</strong>
+            <p className="suave" style={{ margin: "4px 0 0" }}>
+              Gere um link e mande para a pessoa. Ela mesma cria a senha nova, e o cadastro continua como está.
+            </p>
+          </div>
+          <LinkSenha usuario={id} nome={u.nome} telefone={u.telefone} />
+
+          <details>
+            <summary className="suave">Excluir esta conta</summary>
+            {erroMovimento ? (
+              <p className="erro" role="alert">Não foi possível conferir o movimento da conta: {erroMovimento.message}</p>
+            ) : movimento.length > 0 ? (
+              <p className="aviso">
+                Não dá para excluir por aqui: a conta já tem movimento ({movimento.join(", ")}). Se a pessoa quiser sair, ela pede a
+                exclusão em Privacidade, no app, e você conclui em <Link href="/admin/lgpd">LGPD</Link>.
+              </p>
+            ) : (
+              <form action={excluirContaSemMovimento} className="opcoes-tipo" style={{ marginTop: 12 }}>
+                <input type="hidden" name="usuario" value={id} />
+                <input type="hidden" name="voltar" value={voltar} />
+                <p className="suave" style={{ margin: 0 }}>
+                  Esta conta ainda não tem movimento. Ao excluir, o cadastro e o login são apagados e o e-mail fica livre para um novo cadastro.
+                </p>
+                <label className="check">
+                  <input type="checkbox" name="confirmo" required /> Confirmo a exclusão de {u.nome}. Não pode ser desfeita.
+                </label>
+                <div className="acoes-form">
+                  <button className="secundario">Excluir conta</button>
+                </div>
+              </form>
+            )}
+          </details>
         </Secao>
       )}
     </main>

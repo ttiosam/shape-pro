@@ -51,7 +51,7 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
 - Row Level Security em todas as tabelas, com testes automatizados de permissão.
 - Cadastro com bloqueio de menores de 18 anos (no banco e na tela), aceite dos termos e
   consentimento destacado de dados de saúde, registrados com versão, data e hora.
-- Login por e-mail e senha ou por código SMS.
+- Login por e-mail e senha ou por código SMS, com "Esqueci a senha" por e-mail (na nuvem, exige SMTP próprio no Supabase: o envio padrão só atende e-mails da equipe do projeto).
 - Área do cliente com plano ativo, desconto de membro e gestão de consentimentos (revogar e autorizar).
 - Solicitação de cadastro de profissional com CREF (nasce pendente).
 - Painel do admin: ativação manual de planos, cancelamento, papéis, conferência de CREF,
@@ -182,6 +182,7 @@ $$);
 - `/admin/auditoria`: ações administrativas e acessos a dados de saúde, com filtro por período, ação e pessoa.
 - `/pro`: indicadores da carteira (alunos, avaliações do mês, reavaliações atrasadas e próximas, rascunhos, anamneses para revisar, alunos sem treino publicado).
 - `/app/privacidade`: quem acessou meus dados de saúde, download dos meus dados (JSON) e pedido de exclusão.
+- `/admin/usuarios/[id]`, bloco "Acesso à conta": gera um link de uso único para a pessoa criar outra senha (`/nova-senha`) e exclui contas sem movimento. O que conta como movimento está em `core.movimento_da_conta`. Precisa de `SUPABASE_SERVICE_ROLE_KEY`.
 - `/admin/lgpd`: pedidos de exclusão com prazo de 15 dias. A execução cancela a renovação no gateway, apaga saúde, treino, mensagens, agenda, notificações, coins e cupons, apaga os arquivos do storage, anonimiza o cadastro e desativa o login. Ficam, sem nome ou contato, assinaturas e pagamentos (obrigação fiscal) e os logs. Precisa de `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Estrutura

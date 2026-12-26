@@ -1,17 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { normalizarTelefone } from "@/lib/acesso";
 import { supabaseNavegador } from "@/lib/supabase/browser";
 
-type Modo = "email" | "telefone";
+type Modo = "email" | "telefone" | "esqueci";
+
+/**
+ * Navegação completa: o menu já pré-carregou /app sem sessão, e o roteador
+ * reaproveitaria aquele desvio, devolvendo a pessoa para esta tela.
+ */
+function abrir(destino: string) {
+  window.location.replace(destino);
+}
 
 export function FormEntrar({ destino }: { destino: string }) {
-  const router = useRouter();
   const [modo, setModo] = useState<Modo>("email");
   const [erro, setErro] = useState<string | null>(null);
   const [codigoEnviado, setCodigoEnviado] = useState(false);
   const [telefone, setTelefone] = useState("");
+  const [linkEnviado, setLinkEnviado] = useState(false);
+
+  function trocarModo(novo: Modo) {
+    setErro(null);
+    setLinkEnviado(false);
+    setModo(novo);
+  }
 
   async function entrarEmail(form: FormData) {
     setErro(null);
@@ -20,8 +34,16 @@ export function FormEntrar({ destino }: { destino: string }) {
       password: String(form.get("senha")),
     });
     if (error) return setErro("E-mail ou senha incorretos, ou e-mail ainda não confirmado.");
-    router.replace(destino);
-    router.refresh();
+    abrir(destino);
+  }
+
+  async function pedirLink(form: FormData) {
+    setErro(null);
+    const { error } = await supabaseNavegador().auth.resetPasswordForEmail(String(form.get("email")), {
+      redirectTo: `${window.location.origin}/auth/callback?proximo=/nova-senha`,
+    });
+    if (error) return setErro("Não foi possível enviar o e-mail agora. Fale com a loja: a equipe consegue gerar um link para você.");
+    setLinkEnviado(true);
   }
 
   async function pedirCodigo(form: FormData) {
@@ -45,17 +67,16 @@ export function FormEntrar({ destino }: { destino: string }) {
       type: "sms",
     });
     if (error) return setErro("Código inválido ou expirado.");
-    router.replace(destino);
-    router.refresh();
+    abrir(destino);
   }
 
   return (
     <>
       <p className="linha">
-        <button type="button" className={modo === "email" ? "" : "secundario"} onClick={() => setModo("email")}>
+        <button type="button" className={modo !== "telefone" ? "" : "secundario"} onClick={() => trocarModo("email")}>
           E-mail e senha
         </button>
-        <button type="button" className={modo === "telefone" ? "" : "secundario"} onClick={() => setModo("telefone")}>
+        <button type="button" className={modo === "telefone" ? "" : "secundario"} onClick={() => trocarModo("telefone")}>
           Código por SMS
         </button>
       </p>
@@ -70,7 +91,29 @@ export function FormEntrar({ destino }: { destino: string }) {
             <input name="senha" type="password" required autoComplete="current-password" />
           </label>
           <button type="submit">Entrar</button>
+          <button type="button" className="secundario" onClick={() => trocarModo("esqueci")}>
+            Esqueci a senha
+          </button>
         </form>
+      )}
+      {modo === "esqueci" && !linkEnviado && (
+        <form className="formulario" action={pedirLink}>
+          <p className="suave" style={{ margin: 0 }}>Informe o e-mail do cadastro para receber um link e criar outra senha.</p>
+          <label>
+            E-mail
+            <input name="email" type="email" required autoComplete="email" />
+          </label>
+          <button type="submit">Enviar link</button>
+          <button type="button" className="secundario" onClick={() => trocarModo("email")}>
+            Voltar
+          </button>
+        </form>
+      )}
+      {modo === "esqueci" && linkEnviado && (
+        <p role="status">
+          Se este e-mail tiver cadastro, o link chega em alguns minutos. Abra neste mesmo navegador e olhe também o spam. Se não chegar,
+          fale com a loja.
+        </p>
       )}
       {modo === "telefone" && !codigoEnviado && (
         <form className="formulario" action={pedirCodigo}>
@@ -96,12 +139,4 @@ export function FormEntrar({ destino }: { destino: string }) {
       </p>
     </>
   );
-}
-
-/** Converte "(85) 90000-0000" em "+5585900000000". */
-function normalizarTelefone(bruto: string): string | null {
-  const digitos = bruto.replace(/\D/g, "");
-  const nacional = digitos.startsWith("55") && digitos.length >= 12 ? digitos.slice(2) : digitos;
-  if (nacional.length < 10 || nacional.length > 11) return null;
-  return `+55${nacional}`;
 }
