@@ -23,9 +23,9 @@ const FILTROS: [string, string, string[] | null][] = [
 export default async function Usuarios({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string; q?: string; filtro?: string }>;
+  searchParams: Promise<{ erro?: string; ok?: string; q?: string; filtro?: string }>;
 }) {
-  const { erro, q, filtro = "" } = await searchParams;
+  const { erro, ok, q, filtro = "" } = await searchParams;
   const papeis = FILTROS.find((f) => f[0] === filtro)?.[2] ?? null;
   let consulta = (await core())
     .from("usuario")
@@ -56,6 +56,7 @@ export default async function Usuarios({
         </div>
       </div>
       {(erro || error) && <p className="erro" role="alert">{erro ?? error?.message}</p>}
+      {ok && <p className="ok-msg" role="status">✓ {ok}</p>}
 
       <form className="linha" method="get" style={{ marginBottom: 12 }}>
         {filtro && <input type="hidden" name="filtro" value={filtro} />}

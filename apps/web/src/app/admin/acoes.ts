@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { core, exigirPapel } from "@/lib/dados";
+import { clienteServico } from "@/lib/servico";
 
 function voltarCom(caminho: string, erro?: string, ok?: string): never {
   if (erro) redirect(`${caminho}?erro=${encodeURIComponent(erro)}`);
@@ -153,4 +154,37 @@ export async function definirResponsavelTecnico(form: FormData) {
   });
   revalidatePath("/admin/profissionais");
   voltarCom(destino(form, "/admin/profissionais"), error?.message, "Responsável técnico atualizado.");
+}
+
+/** Código de uso único para a pessoa criar outra senha. Ninguém vê a senha, nem o admin. */
+export async function gerarLinkSenha(usuario: string): Promise<{ codigo: string } | { erro: string }> {
+  await exigirPapel("admin");
+  // Permissão e auditoria ficam no banco; só depois entra a chave de serviço.
+  const { error } = await (await core()).rpc("autorizar_link_senha", { p_usuario: usuario });
+  if (error) return { erro: error.message };
+  const { admin } = clienteServico().auth;
+  const { data: conta, error: eConta } = await admin.getUserById(usuario);
+  if (eConta) return { erro: `Não foi possível ler a conta: ${eConta.message}` };
+  if (!conta.user.email) return { erro: "Esta conta não tem e-mail cadastrado." };
+  const { data, error: eLink } = await admin.generateLink({ type: "recovery", email: conta.user.email });
+  if (eLink) return { erro: `Não foi possível gerar o link: ${eLink.message}` };
+  return { codigo: data.properties.hashed_token };
+}
+
+export async function excluirContaSemMovimento(form: FormData) {
+  await exigirPapel("admin");
+  const usuario = String(form.get("usuario"));
+  const pagina = destino(form, "/admin/usuarios");
+  if (form.get("confirmo") !== "on") voltarCom(pagina, "Marque a confirmação: a exclusão não pode ser desfeita.");
+  const { error } = await (await core()).rpc("excluir_conta_sem_movimento", { p_usuario: usuario });
+  if (error) voltarCom(pagina, error.message);
+
+  // O cadastro já saiu do banco; falta a foto de perfil, que fica no storage.
+  const avatares = clienteServico().storage.from("avatares");
+  const { data: fotos, error: eLista } = await avatares.list(usuario);
+  const { error: eFoto } = fotos?.length ? await avatares.remove(fotos.map((f) => `${usuario}/${f.name}`)) : { error: null };
+  revalidatePath("/admin/usuarios");
+  const falha = eLista ?? eFoto;
+  if (falha) voltarCom("/admin/usuarios", `Conta excluída, mas a foto de perfil não foi apagada: ${falha.message}`);
+  voltarCom("/admin/usuarios", undefined, "Conta excluída. A pessoa já pode se cadastrar de novo com o mesmo e-mail.");
 }
