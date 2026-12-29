@@ -39,6 +39,8 @@ export async function abrirFoto(arquivo: File): Promise<ImageBitmap> {
 
 export interface Recursos {
   logo: HTMLImageElement;
+  /** Logo da loja SHAPE, no rodapé. */
+  logoShape: HTMLImageElement;
   titulo: string;
   corpo: string;
 }
@@ -50,11 +52,14 @@ export async function carregarRecursos(): Promise<Recursos> {
   const corpo = `${estilo.getPropertyValue("--fonte-corpo") || "system-ui"}, sans-serif`;
   const logo = new Image();
   logo.src = "/marca/logo-branco.png";
+  const logoShape = new Image();
+  logoShape.src = "/marca/shape-suplementos-branco.png";
   await Promise.all([
     logo.decode(),
+    logoShape.decode(),
     ...[`400 40px ${titulo}`, `400 40px ${corpo}`, `700 40px ${corpo}`].map((f) => document.fonts.load(f, "Evolução").catch(() => undefined)),
   ]);
-  return { logo, titulo, corpo };
+  return { logo, logoShape, titulo, corpo };
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -83,6 +88,17 @@ function ajustarFonte(ctx: Ctx, texto: string, fonte: (px: number) => string, px
   return px;
 }
 
+/** Texto com espaço extra entre as letras (o Safari ainda não tem letterSpacing no canvas). */
+function larguraEspacada(ctx: Ctx, texto: string, espaco: number) {
+  return [...texto].reduce((l, letra) => l + ctx.measureText(letra).width + espaco, -espaco);
+}
+function escreverEspacado(ctx: Ctx, texto: string, x: number, y: number, espaco: number) {
+  for (const letra of texto) {
+    ctx.fillText(letra, x, y);
+    x += ctx.measureText(letra).width + espaco;
+  }
+}
+
 /** Desenha a imagem inteira. O que aparece na prévia é exatamente o que é publicado. */
 export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recursos) {
   const { largura: L, altura: A } = FORMATOS[d.formato];
@@ -92,7 +108,7 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
   }
   const ctx = canvas.getContext("2d")!;
   const feed = d.formato === "feed";
-  const topo = feed ? 56 : 230;
+  const topo = feed ? 76 : 244;
   const corpo = (px: number, peso = 700) => `${peso} ${px}px ${r.corpo}`;
   const titulo = (px: number) => `400 ${px}px ${r.titulo}`;
 
@@ -111,11 +127,17 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
   ctx.restore();
 
   // Logo e chamada
-  const alturaLogo = feed ? 128 : 144;
+  const alturaLogo = feed ? 118 : 134;
   const larguraLogo = (alturaLogo * r.logo.naturalWidth) / r.logo.naturalHeight;
   ctx.drawImage(r.logo, 60, topo, larguraLogo, alturaLogo);
-  const { linha, detalhe } = chamada(d.pesoAntes, d.pesoDepois, d.periodo);
+  // "APLICATIVO" acima da logo, na largura dela
   ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = corpo(100);
+  ctx.font = corpo((100 * (larguraLogo - 9 * 2)) / larguraEspacada(ctx, "APLICATIVO", 0));
+  escreverEspacado(ctx, "APLICATIVO", 60, topo - 14, 2);
+  const { linha, detalhe } = chamada(d.pesoAntes, d.pesoDepois, d.periodo);
   ctx.textAlign = "right";
   ctx.fillStyle = "#00171F";
   ctx.font = corpo(34);
@@ -181,15 +203,20 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
     caminho(ctx, e, 32);
     ctx.fill();
     ctx.restore();
-    const cor = lado === "antes" ? "#FFFFFF" : "#00171F";
-    ctx.fillStyle = cor;
-    ctx.font = titulo(50);
-    ctx.textAlign = peso === null ? "center" : "left";
-    ctx.fillText(lado.toUpperCase(), peso === null ? e.x + e.largura / 2 : e.x + 28, e.y + 65);
+    ctx.fillStyle = lado === "antes" ? "#FFFFFF" : "#00171F";
+    // Palavra e peso com a mesma altura de letra, na mesma linha e no centro da etiqueta
+    const palavra = lado.toUpperCase();
+    ctx.textAlign = "left";
+    ctx.font = titulo(42);
+    const alturaLetra = ctx.measureText("E").actualBoundingBoxAscent;
+    const linhaBase = Math.round(e.y + (e.altura + alturaLetra) / 2);
+    const larguraPalavra = larguraEspacada(ctx, palavra, 3);
+    escreverEspacado(ctx, palavra, peso === null ? e.x + (e.largura - larguraPalavra) / 2 : e.x + 36, linhaBase, 3);
     if (peso !== null) {
+      ctx.font = corpo(100);
+      ctx.font = corpo((100 * alturaLetra) / ctx.measureText("7").actualBoundingBoxAscent);
       ctx.textAlign = "right";
-      ctx.font = corpo(44);
-      ctx.fillText(kg(peso), e.x + e.largura - 28, e.y + 62);
+      ctx.fillText(kg(peso), e.x + e.largura - 36, linhaBase);
     }
   }
 
@@ -210,6 +237,9 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
   ctx.fillStyle = "#FFFFFF";
   ctx.font = corpo(24, 400);
   ctx.fillText("Resultado individual. Varia de pessoa para pessoa.", 60, rodape + 36);
+  const larguraShape = 360;
+  const alturaShape = (larguraShape * r.logoShape.naturalHeight) / r.logoShape.naturalWidth;
+  ctx.drawImage(r.logoShape, L - 60 - larguraShape, rodape + 36 - alturaShape, larguraShape, alturaShape);
 }
 
 export function exportar(canvas: HTMLCanvasElement): Promise<Blob> {
