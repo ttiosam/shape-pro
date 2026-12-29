@@ -768,3 +768,12 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .barras-tamanho > div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) 2.5em; gap: 10px; align-items: center; }
 .barras-tamanho .trilho { height: 18px; }
 .barras-tamanho .trilho > span { display: block; height: 100%; border-radius: 6px; background: var(--grad-destaque); }
+.palco-3d { touch-action: pan-y; }
+.palco-3d model-viewer { position: absolute; inset: 0; transition: opacity 0.3s; --poster-color: transparent; }
+.palco-3d-espera { position: absolute; inset: 0; }
+.palco-3d-espera .palco-animacao { margin: 0; height: 100%; }
+.palco-3d-dica {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  font-size: 0.75rem; color: var(--cor-texto-suave); background: rgba(0, 23, 31, 0.6);
+  padding: 3px 10px; border-radius: 999px; pointer-events: none;
+}

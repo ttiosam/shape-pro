@@ -14,6 +14,7 @@ import {
 } from "@/lib/treino";
 import type { TreinoDoPrograma } from "../dados";
 import { Animacao, Musculos } from "../Animacao";
+import { Modelo3D } from "../Modelo3D";
 import { concluirExecucao, desfazerSerie, iniciarExecucao, registrarFeedback, registrarSerie } from "./acoes";
 import { Feedback } from "./Feedback";
 
@@ -154,7 +155,11 @@ export function Palco({
 }) {
   return (
     <section className="palco" aria-label={`Exercício ${posicao} de ${total}`}>
-      <Animacao url={ex.animacao_url} capa={ex.animacao_capa_url} midia={ex.midia_url} nome={ex.nome} pausada={pausada} />
+      {ex.modelo_3d_url ? (
+        <Modelo3D url={ex.modelo_3d_url} video={ex.animacao_url ?? ex.midia_url} capa={ex.animacao_capa_url} nome={ex.nome} pausada={pausada} />
+      ) : (
+        <Animacao url={ex.animacao_url} capa={ex.animacao_capa_url} midia={ex.midia_url} nome={ex.nome} pausada={pausada} />
+      )}
       <div className="palco-tempo" role="timer" aria-label="Tempo de treino">
         {relogio(decorrido)}
       </div>
