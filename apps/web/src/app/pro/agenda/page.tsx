@@ -26,9 +26,11 @@ async function criar(form: FormData) {
 
 async function alterar(form: FormData) {
   "use server";
+  const status = String(form.get("status"));
+  if (!["realizado", "faltou", "cancelado"].includes(status)) redirect("/pro/agenda?erro=Não foi possível registrar. Tente de novo.");
   const { error } = await (await engajamento()).rpc("alterar_evento", {
-    p_id: String(form.get("id")),
-    p_status: String(form.get("status")),
+    p_id: String(form.get("evento")),
+    p_status: status,
   });
   if (error) redirect(`/pro/agenda?erro=${encodeURIComponent(error.message)}`);
   revalidatePath("/pro/agenda");
@@ -114,7 +116,8 @@ export default async function AgendaProfissional({
             </a>
           ) : e.status === "agendado" ? (
             <form action={alterar} className="linha">
-              <input type="hidden" name="id" value={e.id!} />
+              {/* Nunca name="id" aqui: o React perderia o valor do botão clicado. */}
+              <input type="hidden" name="evento" value={e.id!} />
               <button name="status" value="realizado" className="secundario">
                 Realizado
               </button>

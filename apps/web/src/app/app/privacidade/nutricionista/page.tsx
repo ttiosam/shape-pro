@@ -27,7 +27,11 @@ async function conceder(form: FormData) {
 
 async function responder(form: FormData) {
   "use server";
-  await (await saude()).rpc("responder_convite_nutricionista", { p_id: String(form.get("id")), p_aceitar: form.get("aceitar") === "sim" });
+  // Sem resposta clara não grava nada: a falta do valor não pode virar recusa.
+  const resposta = form.get("aceitar");
+  if (resposta !== "sim" && resposta !== "nao") redirect("/app/privacidade/nutricionista?erro=Não foi possível registrar. Tente de novo.");
+  const { error } = await (await saude()).rpc("responder_convite_nutricionista", { p_id: String(form.get("convite")), p_aceitar: resposta === "sim" });
+  if (error) redirect(`/app/privacidade/nutricionista?erro=${encodeURIComponent(error.message)}`);
   revalidatePath("/app/privacidade/nutricionista");
 }
 
@@ -70,7 +74,8 @@ export default async function AcessoNutricionista({ searchParams }: { searchPara
                 <td>
                   {a.status === "pendente" && (
                     <form action={responder} className="linha">
-                      <input type="hidden" name="id" value={a.id} />
+                      {/* Nunca name="id" aqui: o React perderia o valor do botão clicado. */}
+                      <input type="hidden" name="convite" value={a.id} />
                       <button name="aceitar" value="sim">
                         Permitir
                       </button>
