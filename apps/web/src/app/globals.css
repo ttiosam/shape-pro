@@ -336,6 +336,8 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px;
   background: var(--grad-superficie-2); color: var(--cor-texto); font-size: 0.9rem; font-weight: 600; text-decoration: none; border: 0;
 }
+.recompartilhar-aviso { order: 1; flex-basis: 100%; margin: 0; }
+.recompartilhar-aviso:empty { margin-top: -8px; }
 .pilula.ativa { background: var(--grad-destaque); color: var(--cor-fundo); }
 .pilula.escura { background: var(--grad-escuro); color: var(--cor-link); }
 .selo-conquista {

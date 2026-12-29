@@ -104,6 +104,30 @@ function escreverEmCirculo(ctx: Ctx, texto: string, x: number, y: number, raio: 
   });
 }
 
+/** Azul da marca. `altura` é a da arte; fora dela a cor das pontas continua, sem emenda. */
+function pintarFundo(ctx: Ctx, L: number, altura: number, topo = 0) {
+  const fundo = ctx.createLinearGradient(0, topo, L * 0.3, topo + altura);
+  fundo.addColorStop(0, "#12B2EA");
+  fundo.addColorStop(1, "#0083B4");
+  ctx.fillStyle = fundo;
+  ctx.fillRect(0, 0, L, ctx.canvas.height);
+}
+
+/** Imagem já publicada (feed) no tamanho dos Stories: o mesmo fundo completa em cima e embaixo. */
+export async function paraStories(publicada: Blob): Promise<Blob> {
+  const arte = await createImageBitmap(publicada);
+  const c = document.createElement("canvas");
+  c.width = FORMATOS.stories.largura;
+  c.height = FORMATOS.stories.altura;
+  const ctx = c.getContext("2d")!;
+  const altura = Math.round((arte.height * c.width) / arte.width);
+  const topo = Math.round((c.height - altura) / 2);
+  pintarFundo(ctx, c.width, altura, topo);
+  ctx.drawImage(arte, 0, topo, c.width, altura);
+  arte.close();
+  return exportar(c);
+}
+
 /** Desenha a imagem inteira. O que aparece na prévia é exatamente o que é publicado. */
 export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recursos) {
   const { largura: L, altura: A } = FORMATOS[d.formato];
@@ -119,11 +143,7 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
   ctx.textBaseline = "alphabetic";
 
   // Fundo limpo: só o azul da marca, escurecendo de leve
-  const fundo = ctx.createLinearGradient(0, 0, L * 0.3, A);
-  fundo.addColorStop(0, "#12B2EA");
-  fundo.addColorStop(1, "#0083B4");
-  ctx.fillStyle = fundo;
-  ctx.fillRect(0, 0, L, A);
+  pintarFundo(ctx, L, A);
 
   // Selo à direita: logo com "APP OFICIAL" em volta
   const raioSelo = 98;
