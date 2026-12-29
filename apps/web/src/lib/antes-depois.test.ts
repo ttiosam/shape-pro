@@ -10,6 +10,11 @@ describe("textos do antes e depois", () => {
     expect(chamada(72, null, null)).toEqual({ linha: "Minha evolução", detalhe: null });
     expect(chamada(72, 72, null).linha).toBe("Minha evolução");
   });
+  it("no resultado de um cliente, fala em terceira pessoa", () => {
+    expect(chamada(72, 80.5, null, true).linha).toBe("Ganhou 8,5 kg");
+    expect(chamada(90, 82, null, true).linha).toBe("Perdeu 8 kg");
+    expect(chamada(null, null, null, true).linha).toBe("Antes e depois");
+  });
   it("lê o peso com vírgula e recusa o que não faz sentido", () => {
     expect(lerPeso("72,5")).toBe(72.5);
     expect(["", "abc", "7", "725", "72kg"].map(lerPeso)).toEqual([null, null, null, null, null]);

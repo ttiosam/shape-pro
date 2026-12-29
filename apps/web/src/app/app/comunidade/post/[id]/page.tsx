@@ -34,6 +34,9 @@ export default async function PaginaPost({
   const post = ((feed ?? []) as PostDoFeed[])[0];
   if (!post) notFound();
   const { data: modera } = post.comunidade_id ? await eng.rpc("modera", { p_comunidade: post.comunidade_id }) : { data: eu.papel === "admin" };
+  const { data: cliente } = post.da_moderacao && eu.papel === "admin"
+    ? await eng.from("post_cliente").select("nome, autorizado_em").eq("post_id", id).maybeSingle()
+    : { data: null };
   const comentarios = (coms ?? []) as Comentario[];
   const ids = [...new Set(comentarios.map((c) => c.autor_id))];
   const { data: perfis } = ids.length ? await eng.rpc("perfis_publicos", { p_ids: ids }) : { data: [] };
@@ -47,6 +50,12 @@ export default async function PaginaPost({
       </Link>
       <Avisos erro={erro} ok={ok} />
       <CartaoPost post={post} eu={eu.id} voltar={voltar} modero={Boolean(modera)} />
+      {cliente && (
+        <p className="cartao pequeno" style={{ margin: 0 }}>
+          <strong>Só a administração vê:</strong> cliente {cliente.nome}, autorização declarada em{" "}
+          {new Date(cliente.autorizado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.
+        </p>
+      )}
 
       <section>
         <h2>Comentários</h2>

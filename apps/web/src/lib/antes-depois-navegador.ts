@@ -16,6 +16,8 @@ export interface DadosAntesDepois {
   pesoDepois: number | null;
   periodo: Periodo | null;
   descricao: string;
+  /** Resultado de um cliente, publicado pelo admin: o título vai em terceira pessoa. */
+  deCliente?: boolean;
 }
 
 /** Abre a foto já girada e em tamanho que o celular aguenta. */
@@ -157,7 +159,7 @@ export function desenhar(canvas: HTMLCanvasElement, d: DadosAntesDepois, r: Recu
   escreverEmCirculo(ctx, "APP OFICIAL • APP OFICIAL • ", seloX, seloY, raioSelo * 0.83);
 
   // Resultado à esquerda, com uma linha de apoio
-  const { linha, detalhe } = chamada(d.pesoAntes, d.pesoDepois, d.periodo);
+  const { linha, detalhe } = chamada(d.pesoAntes, d.pesoDepois, d.periodo, d.deCliente);
   const larguraTexto = L - margem * 2 - raioSelo * 2 - 40;
   ctx.textAlign = "left";
   ctx.fillStyle = "#FFFFFF";

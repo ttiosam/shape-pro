@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Avatar } from "./Avatar";
+import { Avatar, Coroa } from "./Avatar";
 import { RecompartilharAntesDepois } from "./RecompartilharAntesDepois";
 import { alternarForca, apagarPost } from "@/lib/comunidade-acoes";
 import { quandoRelativo } from "@/lib/comunidade";
@@ -20,6 +20,10 @@ export interface PostDoFeed {
   reacoes: number;
   comentarios: number;
   reagi: boolean;
+  /** Resultado de cliente publicado pelo admin: sai sem o nome de quem publicou. */
+  da_moderacao: boolean;
+  /** Pode postar nos Stories e baixar a imagem. */
+  posso_levar: boolean;
 }
 
 /** Selo da conquista dentro do post: o mesmo desenho do card para Stories. */
@@ -56,7 +60,7 @@ export function CartaoPost({
 }) {
   const meu = post.autor_id === eu;
   const destino = `${voltar}#post-${post.id}`;
-  const noMenu = meu && post.tipo === "antes_depois";
+  const noMenu = post.posso_levar;
   const apagar = (
     <form action={apagarPost}>
       <input type="hidden" name="post" value={post.id} />
@@ -69,16 +73,16 @@ export function CartaoPost({
   return (
     <article className="cartao post" id={`post-${post.id}`}>
       <header className="post-topo">
-        <Avatar nome={post.autor_nome} path={post.autor_avatar} tamanho={44} />
+        {post.da_moderacao ? <Coroa /> : <Avatar nome={post.autor_nome} path={post.autor_avatar} tamanho={44} />}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong>{post.autor_nome}</strong>
+          <strong>{post.da_moderacao ? "Postado pelo moderador da comunidade" : post.autor_nome}</strong>
           <span className="suave pequeno">
             {post.comunidade_nome ?? "Feed geral"} · {quandoRelativo(post.criado_em)}
             {post.autor_nivel ? ` · ${post.autor_nivel}` : ""}
           </span>
         </div>
         {post.tipo === "conquista" && <span className="etiqueta destaque">Conquista</span>}
-        {post.tipo === "antes_depois" && <span className="etiqueta destaque">Antes e depois</span>}
+        {post.tipo === "antes_depois" && !post.da_moderacao && <span className="etiqueta destaque">Antes e depois</span>}
       </header>
       {post.oculto && <p className="aviso pequeno">Escondido por denúncias, aguardando a moderação. Só você vê.</p>}
       {post.conquista && <SeloConquista c={post.conquista} />}
@@ -86,7 +90,7 @@ export function CartaoPost({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`/app/comunidade/foto/${post.id}`}
-          alt={`Antes e depois de ${post.autor_nome}`}
+          alt={post.da_moderacao ? "Antes e depois de um cliente" : `Antes e depois de ${post.autor_nome}`}
           className="post-imagem"
           width={1080}
           height={1350}
@@ -115,9 +119,9 @@ export function CartaoPost({
               Stories
             </Link>
           )}
-          {/* Só quem publicou: a autorização vale para a comunidade, não para outros levarem a foto. */}
+          {/* Só quem publicou ou, no resultado de cliente, quem modera: a autorização de um membro não vale para outros levarem a foto. */}
           {noMenu ? (
-            <RecompartilharAntesDepois post={post.id}>{apagar}</RecompartilharAntesDepois>
+            <RecompartilharAntesDepois post={post.id}>{(meu || modero) && apagar}</RecompartilharAntesDepois>
           ) : (
             (meu || modero) && <div style={{ marginLeft: "auto" }}>{apagar}</div>
           )}

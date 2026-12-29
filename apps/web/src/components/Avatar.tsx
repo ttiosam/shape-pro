@@ -34,3 +34,15 @@ export function Avatar({
     </span>
   );
 }
+
+/** Selo da moderação: coroa amarela em fundo azul, no lugar da foto de perfil. */
+export function Coroa({ tamanho = 44 }: { tamanho?: number }) {
+  return (
+    <span className="avatar avatar-coroa" aria-hidden="true" style={{ width: tamanho, height: tamanho }}>
+      <svg width="60%" height="60%" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+        <path d="M4 16 2.8 7.2l5 3.8L12 4.2l4.2 6.8 5-3.8L20 16z" />
+        <path d="M4.6 19.4h14.8" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
