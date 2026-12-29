@@ -25,7 +25,6 @@ import {
 } from "@/lib/antes-depois-navegador";
 
 type Lado = "antes" | "depois";
-const NOMES: Record<Lado, string> = { antes: "Antes", depois: "Depois" };
 const AJUSTES = [
   ["zoom", "Zoom", 1, 3],
   ["y", "Altura", -1, 1],
@@ -36,10 +35,12 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
   const id = useId();
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ajuste = useRef<HTMLCanvasElement>(null);
   const arraste = useRef<{ lado: Lado; x: number; y: number } | null>(null);
   const [recursos, setRecursos] = useState<Recursos | null>(null);
   const [formato, setFormato] = useState<Formato>("feed");
   const [fotos, setFotos] = useState<Record<Lado, FotoCarregada | null>>({ antes: null, depois: null });
+  const [ativa, setAtiva] = useState<Lado>("antes");
   const [pesos, setPesos] = useState<Record<Lado, string>>({ antes: "", depois: "" });
   const [quantidade, setQuantidade] = useState("");
   const [unidade, setUnidade] = useState<"semanas" | "meses">("semanas");
@@ -54,6 +55,8 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     carregarRecursos().then(setRecursos, () => setErro("Não foi possível carregar a arte. Recarregue a página."));
   }, []);
 
+  const m = molduras(formato);
+  const painel = { x: m.antes.x, y: m.antes.y, largura: m.depois.x + m.depois.largura - m.antes.x, altura: m.antes.altura };
   const dados: DadosAntesDepois = {
     formato,
     comunidade: comunidade.nome,
@@ -65,7 +68,14 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     descricao,
   };
   useEffect(() => {
-    if (canvas.current && recursos) desenhar(canvas.current, dados, recursos);
+    if (!canvas.current || !recursos) return;
+    desenhar(canvas.current, dados, recursos);
+    // A prévia do ajuste é o recorte das fotos na própria arte: o que se vê é o que sai.
+    const a = ajuste.current;
+    if (!a) return;
+    a.width = painel.largura;
+    a.height = painel.altura;
+    a.getContext("2d")!.drawImage(canvas.current, painel.x, painel.y, painel.largura, painel.altura, 0, 0, painel.largura, painel.altura);
   });
 
   const pesoInvalido = (lado: Lado) => pesos[lado].trim() !== "" && lerPeso(pesos[lado]) === null;
@@ -79,6 +89,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     try {
       const imagem = await abrirFoto(arquivo);
       setFotos((f) => ({ ...f, [lado]: { imagem, enquadramento: ENQUADRAMENTO_INICIAL } }));
+      setAtiva(lado);
     } catch (err) {
       setErro((err as Error).message);
     }
@@ -90,17 +101,15 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
 
   function ponto(e: React.PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
-    const escala = e.currentTarget.width / r.width;
+    const escala = painel.largura / r.width;
     return { x: (e.clientX - r.left) * escala, y: (e.clientY - r.top) * escala };
   }
 
   function pegar(e: React.PointerEvent<HTMLCanvasElement>) {
     const p = ponto(e);
-    const m = molduras(formato);
-    const lado = (["antes", "depois"] as const).find(
-      (l) => p.x >= m[l].x && p.x <= m[l].x + m[l].largura && p.y >= m[l].y && p.y <= m[l].y + m[l].altura,
-    );
-    if (!lado || !fotos[lado]) return;
+    const lado: Lado = p.x < painel.largura / 2 ? "antes" : "depois";
+    if (!fotos[lado]) return;
+    setAtiva(lado);
     e.currentTarget.setPointerCapture(e.pointerId);
     arraste.current = { lado, ...p };
   }
@@ -109,9 +118,8 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     const a = arraste.current;
     if (!a) return;
     const p = ponto(e);
-    const m = molduras(formato)[a.lado];
     arraste.current = { lado: a.lado, ...p };
-    enquadrar(a.lado, (f) => arrastar({ largura: f.imagem.width, altura: f.imagem.height }, m, f.enquadramento, p.x - a.x, p.y - a.y));
+    enquadrar(a.lado, (f) => arrastar({ largura: f.imagem.width, altura: f.imagem.height }, m[a.lado], f.enquadramento, p.x - a.x, p.y - a.y));
   }
 
   async function compartilhar(baixar: boolean) {
@@ -169,13 +177,45 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
         <h2>1. Fotos</h2>
         <div className="dupla">
           {(["antes", "depois"] as const).map((lado) => (
-            <div key={lado} className="pilha gerador-foto" role="group" aria-label={`Foto de ${NOMES[lado].toLowerCase()}`}>
+            <div key={lado} className="pilha gerador-foto">
               <input id={`${id}-${lado}`} type="file" accept="image/*" className="sr" onChange={(e) => escolher(lado, e)} />
               <label htmlFor={`${id}-${lado}`} className={`botao${fotos[lado] ? " secundario" : ""}`}>
                 {fotos[lado] ? `Trocar ${lado}` : `Foto de ${lado}`}
               </label>
-              {fotos[lado] &&
-                AJUSTES.map(([campo, nome, min, max]) => (
+            </div>
+          ))}
+        </div>
+        <p className="suave pequeno" style={{ margin: 0 }}>Dica: use fotos de corpo parecido, na mesma pose e distância.</p>
+        {(fotos.antes || fotos.depois) && (
+          <div className="pilha">
+            <div className="ajuste-previa">
+              <canvas
+                ref={ajuste}
+                role="img"
+                aria-label="Prévia das fotos enquanto você ajusta"
+                onPointerDown={pegar}
+                onPointerMove={mover}
+                onPointerUp={() => (arraste.current = null)}
+                onPointerCancel={() => (arraste.current = null)}
+              />
+              <span className="ajuste-guias" aria-hidden="true" />
+              <span className={`ajuste-ativa ${ativa}`} aria-hidden="true" />
+            </div>
+            <p className="suave pequeno" style={{ margin: 0 }}>
+              Arraste a foto ou use os controles. Alinhe cabeça e ombros pelas linhas: elas não saem na imagem.
+            </p>
+            <fieldset className="tamanhos">
+              <legend className="sr">Foto que você está ajustando</legend>
+              {(["antes", "depois"] as const).map((lado) => (
+                <label key={lado}>
+                  <input type="radio" name={`${id}-ativa`} checked={ativa === lado} disabled={!fotos[lado]} onChange={() => setAtiva(lado)} />
+                  <span>Ajustar {lado}</span>
+                </label>
+              ))}
+            </fieldset>
+            {fotos[ativa] && (
+              <div className="ajuste-controles">
+                {AJUSTES.map(([campo, nome, min, max]) => (
                   <label key={campo} className="pequeno">
                     {nome}
                     <input
@@ -183,15 +223,18 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
                       min={min}
                       max={max}
                       step={0.01}
-                      value={fotos[lado]!.enquadramento[campo]}
-                      onChange={(e) => enquadrar(lado, (f) => ({ ...f.enquadramento, [campo]: Number(e.target.value) }))}
+                      value={fotos[ativa]!.enquadramento[campo]}
+                      onChange={(e) => enquadrar(ativa, (f) => ({ ...f.enquadramento, [campo]: Number(e.target.value) }))}
                     />
                   </label>
                 ))}
-            </div>
-          ))}
-        </div>
-        <p className="suave pequeno" style={{ margin: 0 }}>Dica: use fotos de corpo parecido, na mesma pose e distância.</p>
+                <button type="button" className="secundario" onClick={() => enquadrar(ativa, () => ENQUADRAMENTO_INICIAL)}>
+                  Voltar ao início
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="cartao pilha">
@@ -248,12 +291,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
           className="previa-antes-depois"
           role="img"
           aria-label="Prévia da imagem de antes e depois"
-          onPointerDown={pegar}
-          onPointerMove={mover}
-          onPointerUp={() => (arraste.current = null)}
-          onPointerCancel={() => (arraste.current = null)}
         />
-        {(fotos.antes || fotos.depois) && <p className="suave pequeno" style={{ margin: 0 }}>Arraste cada foto para ajustar o enquadramento.</p>}
         <div className="acoes-form">
           <button type="button" className="secundario" disabled={!pronto || ocupado !== null} onClick={() => compartilhar(false)}>
             Compartilhar
