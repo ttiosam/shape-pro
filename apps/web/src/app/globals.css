@@ -336,6 +336,16 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px;
   background: var(--grad-superficie-2); color: var(--cor-texto); font-size: 0.9rem; font-weight: 600; text-decoration: none; border: 0;
 }
+.post-menu { position: relative; margin-left: auto; }
+.post-menu-lista {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; min-width: 210px; padding: 6px; border-radius: 18px;
+  background: var(--grad-superficie-2); border: 1px solid var(--cor-borda); box-shadow: var(--sombra-2);
+}
+.post-menu-lista button {
+  width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: none; box-shadow: none;
+  color: var(--cor-texto); font-size: 0.95rem; font-weight: 600; text-align: left; justify-content: flex-start;
+}
+.post-menu-lista button:hover, .post-menu-lista button:focus-visible { background: rgb(255 255 255 / 0.1); }
 .recompartilhar-aviso { order: 1; flex-basis: 100%; margin: 0; }
 .recompartilhar-aviso:empty { margin-top: -8px; }
 .pilula.ativa { background: var(--grad-destaque); color: var(--cor-fundo); }

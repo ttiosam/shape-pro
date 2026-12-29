@@ -56,6 +56,16 @@ export function CartaoPost({
 }) {
   const meu = post.autor_id === eu;
   const destino = `${voltar}#post-${post.id}`;
+  const noMenu = meu && post.tipo === "antes_depois";
+  const apagar = (
+    <form action={apagarPost}>
+      <input type="hidden" name="post" value={post.id} />
+      <input type="hidden" name="voltar" value={voltar.includes("/post/") ? (post.comunidade_id ? `/app/comunidade/${post.comunidade_id}` : "/app/comunidade") : voltar} />
+      <button type="submit" className={noMenu ? undefined : "pilula"} aria-label="Apagar post">
+        Apagar
+      </button>
+    </form>
+  );
   return (
     <article className="cartao post" id={`post-${post.id}`}>
       <header className="post-topo">
@@ -106,15 +116,10 @@ export function CartaoPost({
             </Link>
           )}
           {/* Só quem publicou: a autorização vale para a comunidade, não para outros levarem a foto. */}
-          {meu && post.tipo === "antes_depois" && <RecompartilharAntesDepois post={post.id} />}
-          {(meu || modero) && (
-            <form action={apagarPost} style={{ marginLeft: "auto" }}>
-              <input type="hidden" name="post" value={post.id} />
-              <input type="hidden" name="voltar" value={voltar.includes("/post/") ? (post.comunidade_id ? `/app/comunidade/${post.comunidade_id}` : "/app/comunidade") : voltar} />
-              <button type="submit" className="pilula" aria-label="Apagar post">
-                Apagar
-              </button>
-            </form>
+          {noMenu ? (
+            <RecompartilharAntesDepois post={post.id}>{apagar}</RecompartilharAntesDepois>
+          ) : (
+            (meu || modero) && <div style={{ marginLeft: "auto" }}>{apagar}</div>
           )}
           {!meu && (
             <Link href={`/app/comunidade/post/${post.id}#denunciar`} className="pilula" style={modero ? undefined : { marginLeft: "auto" }} aria-label="Denunciar post">

@@ -50,7 +50,7 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
   (a diferença vira o título), período e descrição, nos formatos Feed (1080 × 1350) e Stories (1080 × 1920), com logo e cores da marca.
 - As fotos originais não saem do aparelho. Publicar exige autorização marcada na hora e envia só a imagem pronta para o bucket
   privado `comunidade`, aberta apenas a quem pode ver o post. Apagar o post apaga o arquivo; admin e moderadores também podem apagar.
-- Depois de publicado, só quem publicou vê "Postar nos Stories" (a imagem do feed completada para 1080 × 1920, no menu de compartilhar
+- Depois de publicado, só quem publicou vê, no menu de três pontinhos do post, "Postar nos Stories" (a imagem do feed completada para 1080 × 1920, no menu de compartilhar
   do celular) e "Baixar imagem". Um site não consegue abrir o editor de Stories direto: o Instagram só aceita isso de app nativo.
 
 ### Etapa 0: fundação
