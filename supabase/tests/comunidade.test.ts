@@ -263,6 +263,42 @@ describe("antes e depois", () => {
     expect(await ve(membro)).toBe(false);
   });
 
+  it("resultado de cliente: só o admin publica, em nome da moderação", async () => {
+    const c = await comunidade();
+    const [u, moderador] = [await nova(), await nova()];
+    const doCliente = (quem: string, { nome = "Cliente Fictício", autorizado = true } = {}) =>
+      como(db, quem, async () =>
+        (await q("select engajamento.publicar_resultado_cliente($1, $2, $3, $4) as id", [c, `${quem}/${n++}.jpg`, nome, autorizado]))[0].id as string);
+    await entrar(c, u);
+    await entrar(c, moderador);
+    await db.query("update engajamento.membro_comunidade set moderador = true where comunidade_id = $1 and usuario_id = $2", [c, moderador]);
+    await expect(doCliente(admin)).rejects.toThrow(/não está ligado/);
+    await ligar(c);
+    await expect(doCliente(u)).rejects.toThrow(/Só o administrador/);
+    await expect(doCliente(moderador)).rejects.toThrow(/Só o administrador/);
+    await expect(doCliente(admin, { autorizado: false })).rejects.toThrow(/autorização do cliente/);
+    await expect(doCliente(admin, { nome: " " })).rejects.toThrow(/nome do cliente/);
+    const id = await doCliente(admin);
+
+    const ver = (quem: string) => como(db, quem, async () => (await q("select * from engajamento.feed(p_post => $1)", [id]))[0]);
+    expect(await ver(u)).toMatchObject({
+      autor_nome: "Moderador da comunidade", autor_avatar: null, autor_nivel: null, da_moderacao: true, posso_levar: false,
+    });
+    expect([(await ver(moderador)).posso_levar, (await ver(admin)).posso_levar]).toEqual([true, true]);
+    // O nome do cliente não chega a quem não é admin.
+    const nomes = (quem: string) => como(db, quem, () => q("select nome from engajamento.post_cliente where post_id = $1", [id]));
+    expect([await nomes(u), await nomes(moderador), await nomes(admin)]).toEqual([[], [], [{ nome: "Cliente Fictício" }]]);
+    // O antes e depois de um membro continua só dele, mesmo para quem modera.
+    const meu = await publicar(c, u);
+    const levar = (quem: string) => como(db, quem, async () => (await q("select posso_levar, da_moderacao from engajamento.feed(p_post => $1)", [meu]))[0]);
+    expect([await levar(u), await levar(moderador)]).toEqual([
+      { posso_levar: true, da_moderacao: false },
+      { posso_levar: false, da_moderacao: false },
+    ]);
+    await como(db, admin, () => q("delete from engajamento.post where id = $1", [id]));
+    expect(await nomes(admin)).toEqual([]);
+  });
+
   it("aceita denúncia de foto imprópria", async () => {
     const c = await comunidade();
     const [u, v] = [await nova(), await nova()];

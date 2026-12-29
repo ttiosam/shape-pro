@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseNavegador } from "@/lib/supabase/browser";
-import { publicarAntesDepois } from "@/lib/comunidade-acoes";
+import { publicarAntesDepois, publicarResultadoCliente } from "@/lib/comunidade-acoes";
 import {
   arrastar,
   BUCKET_COMUNIDADE,
@@ -31,7 +31,16 @@ const AJUSTES = [
   ["x", "Lado", -1, 1],
 ] as const;
 
-export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunidade: { id: string; nome: string; fechada: boolean } }) {
+export function Gerador({
+  usuarioId,
+  comunidade,
+  deCliente,
+}: {
+  usuarioId: string;
+  comunidade: { id: string; nome: string; fechada: boolean };
+  /** O admin publicando o resultado de quem não tem conta. */
+  deCliente: boolean;
+}) {
   const id = useId();
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -46,6 +55,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
   const [unidade, setUnidade] = useState<"semanas" | "meses">("semanas");
   const [descricao, setDescricao] = useState("");
   const [legenda, setLegenda] = useState("");
+  const [cliente, setCliente] = useState("");
   const [autorizo, setAutorizo] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -66,6 +76,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     pesoDepois: lerPeso(pesos.depois),
     periodo: /^\d{1,3}$/.test(quantidade) ? { quantidade: Number(quantidade), unidade } : null,
     descricao,
+    deCliente,
   };
   useEffect(() => {
     if (!canvas.current || !recursos) return;
@@ -130,7 +141,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
       const blob = await gerarArquivo(dados, recursos!);
       const arquivo = new File([blob], `meu-shape-antes-e-depois-${formato}.jpg`, { type: "image/jpeg" });
       if (!baixar && navigator.canShare?.({ files: [arquivo] })) {
-        await navigator.share({ files: [arquivo], title: "Meu antes e depois" });
+        await navigator.share({ files: [arquivo], title: deCliente ? "Antes e depois" : "Meu antes e depois" });
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -158,12 +169,14 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
       const blob = await gerarArquivo({ ...dados, formato: "feed" }, recursos!);
       const { error } = await arquivos.upload(path, blob, { contentType: "image/jpeg" });
       if (error) throw new Error("Não foi possível enviar a imagem. Confira a internet e tente de novo.");
-      const falha = await publicarAntesDepois(comunidade.id, path, autorizo, legenda);
+      const falha = deCliente
+        ? await publicarResultadoCliente(comunidade.id, path, cliente, autorizo, legenda)
+        : await publicarAntesDepois(comunidade.id, path, autorizo, legenda);
       if (falha) {
         await arquivos.remove([path]);
         throw new Error(falha);
       }
-      router.push(`/app/comunidade/${comunidade.id}?ok=${encodeURIComponent("Seu antes e depois foi publicado!")}`);
+      router.push(`/app/comunidade/${comunidade.id}?ok=${encodeURIComponent(deCliente ? "O resultado do cliente foi publicado!" : "Seu antes e depois foi publicado!")}`);
       router.refresh();
     } catch (err) {
       setErro((err as Error).message);
@@ -267,14 +280,14 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
           </label>
         </div>
         <label>
-          Sua descrição na imagem
+          {deCliente ? "Descrição na imagem" : "Sua descrição na imagem"}
           <textarea rows={2} maxLength={65} placeholder="Treino 4 vezes por semana e muita constância" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
-        <p className="suave pequeno" style={{ margin: 0 }}>Com os dois pesos, a imagem mostra sozinha quanto você ganhou ou perdeu.</p>
+        <p className="suave pequeno" style={{ margin: 0 }}>Com os dois pesos, a imagem mostra sozinha quanto {deCliente ? "a pessoa" : "você"} ganhou ou perdeu.</p>
       </section>
 
       <section className="cartao pilha">
-        <h2>3. Sua imagem</h2>
+        <h2>3. {deCliente ? "A imagem" : "Sua imagem"}</h2>
         <fieldset className="tamanhos">
           <legend className="sr">Formato</legend>
           {(Object.keys(FORMATOS) as Formato[]).map((f) => (
@@ -305,6 +318,13 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
 
       <section className="cartao pilha">
         <h2>4. Publicar na comunidade</h2>
+        {deCliente && (
+          <label>
+            Nome do cliente
+            <input required minLength={3} maxLength={120} autoComplete="off" value={cliente} onChange={(e) => setCliente(e.target.value)} />
+            <span className="suave pequeno">Só a administração vê. Serve para achar e apagar o post se a pessoa pedir.</span>
+          </label>
+        )}
         <label>
           Texto do post (opcional)
           <textarea rows={2} maxLength={1000} value={legenda} onChange={(e) => setLegenda(e.target.value)} />
@@ -312,11 +332,13 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
         <label className="check">
           <input type="checkbox" checked={autorizo} onChange={(e) => setAutorizo(e.target.checked)} />
           <span>
-            Sou eu nas duas fotos e autorizo mostrar esta imagem, com os dados que preenchi,{" "}
-            {comunidade.fechada ? `aos membros de ${comunidade.nome}` : "a todos que usam o app, porque esta comunidade é aberta"}. Posso apagar quando quiser.
+            {deCliente
+              ? "O cliente é maior de 18 anos e autorizou, por escrito, mostrar esta imagem e estes dados nas redes sociais e "
+              : "Sou eu nas duas fotos e autorizo mostrar esta imagem, com os dados que preenchi, "}
+            {comunidade.fechada ? `aos membros de ${comunidade.nome}` : "a todos que usam o app, porque esta comunidade é aberta"}. {deCliente ? "Se ele mudar de ideia, apago o post." : "Posso apagar quando quiser."}
           </span>
         </label>
-        <button type="submit" disabled={!pronto || !autorizo || ocupado !== null}>
+        <button type="submit" disabled={!pronto || !autorizo || (deCliente && cliente.trim().length < 3) || ocupado !== null}>
           {ocupado === "publicar" ? "Publicando…" : "Publicar na comunidade"}
         </button>
       </section>

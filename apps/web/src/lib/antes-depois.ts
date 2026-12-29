@@ -71,12 +71,12 @@ export function textoPeriodo(p: Periodo | null): string | null {
   return `em ${p.quantidade} ${p.quantidade === 1 ? um : p.unidade}`;
 }
 
-/** Título da imagem: "Ganhei 8 kg" / "em 12 semanas". */
-export function chamada(antes: number | null, depois: number | null, periodo: Periodo | null): { linha: string; detalhe: string | null } {
+/** Título da imagem: "Ganhei 8 kg" / "em 12 semanas"; de um cliente, "Ganhou 8 kg". */
+export function chamada(antes: number | null, depois: number | null, periodo: Periodo | null, deCliente = false): { linha: string; detalhe: string | null } {
   const detalhe = textoPeriodo(periodo);
   const dif = antes !== null && depois !== null ? Math.round((depois - antes) * 10) / 10 : 0;
-  if (dif === 0) return { linha: "Minha evolução", detalhe };
-  return { linha: `${dif > 0 ? "Ganhei" : "Perdi"} ${kg(Math.abs(dif))}`, detalhe };
+  if (dif === 0) return { linha: deCliente ? "Antes e depois" : "Minha evolução", detalhe };
+  return { linha: `${deCliente ? (dif > 0 ? "Ganhou" : "Perdeu") : dif > 0 ? "Ganhei" : "Perdi"} ${kg(Math.abs(dif))}`, detalhe };
 }
 
 /** Quebra o texto em até `max` linhas; o que não couber termina em reticências. */

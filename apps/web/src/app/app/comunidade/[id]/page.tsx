@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { engajamento, usuarioAtual } from "@/lib/dados";
 import { CartaoPost, type PostDoFeed } from "@/components/CartaoPost";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, Coroa } from "@/components/Avatar";
 import { entrarComunidade, sairComunidade } from "@/lib/comunidade-acoes";
 import { CORES_COMUNIDADE } from "@/lib/comunidade";
 import { Compor } from "../Compor";
@@ -94,6 +94,16 @@ export default async function PaginaComunidade({
           <input type="hidden" name="voltar" value={voltar} />
           <button type="submit">{c.fechada ? "Pedir para entrar" : "Entrar"}</button>
         </form>
+      )}
+
+      {eu.papel === "admin" && opcoes?.antes_depois && (
+        <Link href={`${voltar}/antes-depois?cliente=1`} className="cartao-cor marinho convite-antes-depois">
+          <Coroa tamanho={48} />
+          <span>
+            <strong className="titulo-cartao">Publicar resultado de um cliente</strong>
+            <span>Para quem ainda não está no app. Sai em nome da moderação</span>
+          </span>
+        </Link>
       )}
 
       {pendentes.length > 0 && (

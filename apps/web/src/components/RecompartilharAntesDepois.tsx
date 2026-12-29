@@ -8,7 +8,7 @@ type Destino = "stories" | "baixar";
 /** iPad recente se apresenta como Mac, mas tem tela de toque. */
 const ehIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
 
-/** Menu de três pontinhos do post: leva para fora do app a imagem que a própria pessoa publicou. */
+/** Menu de três pontinhos do post: leva para fora do app a imagem publicada. */
 export function RecompartilharAntesDepois({ post, children }: { post: string; children?: React.ReactNode }) {
   const menu = useRef<HTMLDivElement>(null);
   const [aberto, setAberto] = useState(false);

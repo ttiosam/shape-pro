@@ -41,6 +41,21 @@ export async function publicarAntesDepois(comunidade: string, imagem: string, au
   return null;
 }
 
+/** Resultado de quem não tem conta no app. O banco confere se é o admin. */
+export async function publicarResultadoCliente(comunidade: string, imagem: string, cliente: string, autorizado: boolean, texto: string): Promise<string | null> {
+  await usuarioAtual();
+  const { error } = await (await engajamento()).rpc("publicar_resultado_cliente", {
+    p_comunidade: comunidade,
+    p_imagem: imagem,
+    p_cliente: cliente,
+    p_autorizado: autorizado,
+    p_texto: texto,
+  });
+  if (error) return error.message;
+  revalidatePath("/app/comunidade", "layout");
+  return null;
+}
+
 export async function alternarForca(form: FormData) {
   const post = String(form.get("post"));
   const eu = await usuarioAtual();
