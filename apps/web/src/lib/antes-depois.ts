@@ -109,10 +109,8 @@ export interface Caixa {
   altura: number;
 }
 
-/** Posição das duas fotos em cada formato. Stories deixa livre o topo e o rodapé que o Instagram cobre. */
-export function molduras(formato: Formato, comDescricao: boolean): { antes: Caixa; depois: Caixa } {
-  const y = formato === "feed" ? 322 : 640;
-  const fim = (formato === "feed" ? 1230 : 1610) - (comDescricao ? 116 : 0);
-  const base = { y, largura: 468, altura: fim - y };
-  return { antes: { x: 60, ...base }, depois: { x: 552, ...base } };
+/** As duas fotos formam um painel só. Stories deixa livre o topo e o rodapé que o Instagram cobre. */
+export function molduras(formato: Formato): { antes: Caixa; depois: Caixa } {
+  const base = formato === "feed" ? { y: 286, largura: 474, altura: 904 } : { y: 500, largura: 474, altura: 1010 };
+  return { antes: { x: 60, ...base }, depois: { x: 546, ...base } };
 }

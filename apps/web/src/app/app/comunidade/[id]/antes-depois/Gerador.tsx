@@ -96,7 +96,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
 
   function pegar(e: React.PointerEvent<HTMLCanvasElement>) {
     const p = ponto(e);
-    const m = molduras(formato, descricao.trim() !== "");
+    const m = molduras(formato);
     const lado = (["antes", "depois"] as const).find(
       (l) => p.x >= m[l].x && p.x <= m[l].x + m[l].largura && p.y >= m[l].y && p.y <= m[l].y + m[l].altura,
     );
@@ -109,7 +109,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
     const a = arraste.current;
     if (!a) return;
     const p = ponto(e);
-    const m = molduras(formato, descricao.trim() !== "")[a.lado];
+    const m = molduras(formato)[a.lado];
     arraste.current = { lado: a.lado, ...p };
     enquadrar(a.lado, (f) => arrastar({ largura: f.imagem.width, altura: f.imagem.height }, m, f.enquadramento, p.x - a.x, p.y - a.y));
   }
@@ -225,7 +225,7 @@ export function Gerador({ usuarioId, comunidade }: { usuarioId: string; comunida
         </div>
         <label>
           Sua descrição na imagem
-          <textarea rows={2} maxLength={110} placeholder="Treino 4 vezes por semana e muita constância" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <textarea rows={2} maxLength={65} placeholder="Treino 4 vezes por semana e muita constância" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
         <p className="suave pequeno" style={{ margin: 0 }}>Com os dois pesos, a imagem mostra sozinha quanto você ganhou ou perdeu.</p>
       </section>
