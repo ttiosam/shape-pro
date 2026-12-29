@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "./Avatar";
+import { RecompartilharAntesDepois } from "./RecompartilharAntesDepois";
 import { alternarForca, apagarPost } from "@/lib/comunidade-acoes";
 import { quandoRelativo } from "@/lib/comunidade";
 
@@ -104,6 +105,8 @@ export function CartaoPost({
               Stories
             </Link>
           )}
+          {/* Só quem publicou: a autorização vale para a comunidade, não para outros levarem a foto. */}
+          {meu && post.tipo === "antes_depois" && <RecompartilharAntesDepois post={post.id} />}
           {(meu || modero) && (
             <form action={apagarPost} style={{ marginLeft: "auto" }}>
               <input type="hidden" name="post" value={post.id} />
