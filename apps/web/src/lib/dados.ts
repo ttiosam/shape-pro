@@ -121,6 +121,8 @@ export async function treinoCatalogo() {
 /** URL pública da mídia de um exercício (bucket público "exercicios"). */
 export function urlMidia(path: string | null | undefined): string | null {
   if (!path) return null;
+  // Arquivos do próprio app (pasta public), como as animações feitas pelo Meu Shape
+  if (path.startsWith("/")) return path;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/exercicios/${path}`;
 }
 

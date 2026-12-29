@@ -83,3 +83,22 @@ describe("catálogo com animações", () => {
     expect(e.alternativo.animacao_path).toBeNull();
   });
 });
+
+describe("modelo 3D", () => {
+  it("tríceps testa tem animação própria e modelo 3D, e o programa devolve o caminho", async () => {
+    const r = await q1("select animacao_path, modelo_3d_path, animacao_fonte from treino.exercicio where nome = 'Tríceps testa'");
+    expect(r.modelo_3d_path).toBe("/exercicios/triceps-testa.glb");
+    const ex = await q1("select id from treino.exercicio where nome = 'Tríceps testa'");
+    const id = await como(db, prof, async () => {
+      const { id } = await q1("select saude.criar_programa($1, 'Braço 3D') as id", [aluno]);
+      await db.query("select saude.salvar_programa($1, $2)", [
+        id,
+        JSON.stringify({ treinos: [{ nome: "A", exercicios: [{ exercicio_id: ex.id, series: 3, repeticoes: "10" }] }], aerobicos: [] }),
+      ]);
+      await db.query("select saude.publicar_programa($1)", [id]);
+      return id as string;
+    });
+    const p = await como(db, aluno, async () => (await q1("select saude.ler_programa($1) as p", [id])).p);
+    expect(p.treinos[0].exercicios[0].exercicio.modelo_3d_path).toBe("/exercicios/triceps-testa.glb");
+  });
+});

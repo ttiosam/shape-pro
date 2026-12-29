@@ -13,6 +13,8 @@ export interface Exercicio {
   animacao_capa_path?: string | null;
   animacao_url?: string | null;
   animacao_capa_url?: string | null;
+  modelo_3d_path?: string | null;
+  modelo_3d_url?: string | null;
   musculos?: string[];
   musculos_secundarios?: string[];
 }
@@ -59,6 +61,7 @@ const comUrl = (e: Exercicio | null): Exercicio | null =>
         midia_url: urlMidia(e.midia_path),
         animacao_url: urlMidia(e.animacao_path),
         animacao_capa_url: urlMidia(e.animacao_capa_path),
+        modelo_3d_url: urlMidia(e.modelo_3d_path),
         musculos: e.musculos ?? [],
         musculos_secundarios: e.musculos_secundarios ?? [],
       }

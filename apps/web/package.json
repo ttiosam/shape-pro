@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@google/model-viewer": "^4.4.0",
     "@react-pdf/renderer": "^4.9.2",
     "@shape/protocolos": "workspace:*",
     "@supabase/ssr": "^0.7.0",

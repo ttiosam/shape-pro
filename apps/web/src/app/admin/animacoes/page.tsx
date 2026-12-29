@@ -17,6 +17,7 @@ interface Linha {
   animacao_path: string | null;
   animacao_capa_path: string | null;
   animacao_fonte: string | null;
+  modelo_3d_path: string | null;
 }
 
 export default async function Animacoes({ searchParams }: { searchParams: Promise<{ filtro?: string; grupo?: string }> }) {
@@ -24,7 +25,7 @@ export default async function Animacoes({ searchParams }: { searchParams: Promis
   const eu = await exigirPapel("admin");
   const { data } = await (await treinoCatalogo())
     .from("exercicio")
-    .select("id, nome, grupo, equipamento, nomes_alternativos, musculos, animacao_path, animacao_capa_path, animacao_fonte")
+    .select("id, nome, grupo, equipamento, nomes_alternativos, musculos, animacao_path, animacao_capa_path, animacao_fonte, modelo_3d_path")
     .is("criado_por", null)
     .eq("ativo", true)
     .order("nome");
@@ -89,7 +90,8 @@ export default async function Animacoes({ searchParams }: { searchParams: Promis
               {e.musculos.length > 0 && ` · ${e.musculos.map(nomeMusculo).join(", ")}`}
             </div>
             {e.animacao_fonte && <div className="suave" style={{ fontSize: "0.8rem" }}>Fonte: {e.animacao_fonte}</div>}
-            <TrocarAnimacao usuarioId={eu.id} exercicioId={e.id} tem={!!e.animacao_path} fonte={e.animacao_fonte} />
+            {e.modelo_3d_path && <div className="suave" style={{ fontSize: "0.8rem" }}>Tem modelo 3D</div>}
+            <TrocarAnimacao usuarioId={eu.id} exercicioId={e.id} tem={!!e.animacao_path} fonte={e.animacao_fonte} tem3d={!!e.modelo_3d_path} />
           </div>
         ))}
       </div>

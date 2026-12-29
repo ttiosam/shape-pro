@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseNavegador } from "@/lib/supabase/browser";
 import { agruparArquivos, casarArquivo, type ExercicioCatalogo } from "@/lib/animacoes";
 import { GRUPOS } from "@/lib/treino";
-import { criarComAnimacao, definirAnimacao } from "./acoes";
+import { criarComAnimacao, definirAnimacao, definirModelo3D } from "./acoes";
 
 const LIMITE = 50 * 1024 * 1024;
 
@@ -201,7 +201,19 @@ export function ImportarPacote({ usuarioId, catalogo }: { usuarioId: string; cat
 }
 
 /** Troca ou remove a animação de um exercício, direto no cartão do catálogo. */
-export function TrocarAnimacao({ usuarioId, exercicioId, tem, fonte }: { usuarioId: string; exercicioId: string; tem: boolean; fonte: string | null }) {
+export function TrocarAnimacao({
+  usuarioId,
+  exercicioId,
+  tem,
+  fonte,
+  tem3d = false,
+}: {
+  usuarioId: string;
+  exercicioId: string;
+  tem: boolean;
+  fonte: string | null;
+  tem3d?: boolean;
+}) {
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -212,6 +224,20 @@ export function TrocarAnimacao({ usuarioId, exercicioId, tem, fonte }: { usuario
       try {
         const path = await enviar(usuarioId, arquivo);
         const r = await definirAnimacao(exercicioId, { animacao_path: path, animacao_capa_path: null, animacao_fonte: fonte ?? "Própria" });
+        if (r.erro) setErro(r.erro);
+      } catch (e) {
+        setErro((e as Error).message);
+      }
+      router.refresh();
+    });
+  const trocar3d = (arquivo: File | undefined) =>
+    arquivo &&
+    iniciar(async () => {
+      setErro(null);
+      try {
+        if (!arquivo.name.toLowerCase().endsWith(".glb")) throw new Error("O modelo 3D precisa ser um arquivo .glb.");
+        const path = await enviar(usuarioId, arquivo);
+        const r = await definirModelo3D(exercicioId, path);
         if (r.erro) setErro(r.erro);
       } catch (e) {
         setErro((e as Error).message);
@@ -233,6 +259,15 @@ export function TrocarAnimacao({ usuarioId, exercicioId, tem, fonte }: { usuario
       {tem && (
         <button type="button" className="secundario" disabled={pendente} onClick={remover}>
           Remover
+        </button>
+      )}
+      <label className="suave" style={{ fontSize: "0.85rem" }}>
+        {tem3d ? "Trocar modelo 3D (.glb)" : "Enviar modelo 3D (.glb, gira com o dedo)"}
+        <input type="file" accept=".glb,model/gltf-binary" disabled={pendente} onChange={(e) => trocar3d(e.target.files?.[0])} />
+      </label>
+      {tem3d && (
+        <button type="button" className="secundario" disabled={pendente} onClick={() => iniciar(async () => { const r = await definirModelo3D(exercicioId, null); if (r.erro) setErro(r.erro); router.refresh(); })}>
+          Remover modelo 3D
         </button>
       )}
       {erro && <p className="erro">{erro}</p>}
