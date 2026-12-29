@@ -3,17 +3,10 @@
 import { useRef, useState } from "react";
 import type { DocumentoLegal } from "@/lib/dados";
 import { supabaseNavegador } from "@/lib/supabase/browser";
+import { erroCadastro } from "@/lib/acesso";
 import { IDADE_MINIMA, podeSeCadastrar } from "@/lib/regras";
 import { EscolherFoto } from "@/components/EscolherFoto";
 import { enviarAvatar, guardarAvatarPendente } from "@/lib/avatar-navegador";
-
-function mensagemErro(msg: string): string {
-  if (/MENOR_DE_IDADE|maiores de 18/i.test(msg)) return "O cadastro é permitido apenas para maiores de 18 anos.";
-  if (/ACEITE_PENDENTE|Aceite obrigatório/i.test(msg)) return "Aceite os termos e o consentimento de dados de saúde para continuar.";
-  if (/already registered/i.test(msg)) return "Este e-mail já tem cadastro. Tente entrar.";
-  if (/Database error/i.test(msg)) return "Não foi possível criar a conta. Confira a data de nascimento e os aceites.";
-  return msg;
-}
 
 export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
   const porTipo = Object.fromEntries(documentos.map((d) => [d.tipo, d]));
@@ -74,8 +67,14 @@ export function FormCadastro({ documentos }: { documentos: DocumentoLegal[] }) {
         guardarAvatarPendente(foto.previa);
       }
     }
+    if (!error && data.session) {
+      // Sem confirmação de e-mail a conta já nasce com sessão. Navegação completa:
+      // o menu pré-carregou /app sem sessão e o roteador reaproveitaria o desvio.
+      window.location.replace("/app");
+      return;
+    }
     setCarregando(false);
-    if (error) setErro(mensagemErro(error.message));
+    if (error) setErro(erroCadastro(error));
     else setEnviado(true);
   }
 

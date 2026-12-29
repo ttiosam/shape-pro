@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codigoDoLink, erroNovaSenha, linkNovaSenha, linkWhatsApp, normalizarTelefone } from "./acesso";
+import { codigoDoLink, erroCadastro, erroNovaSenha, linkNovaSenha, linkWhatsApp, normalizarTelefone } from "./acesso";
 
 describe("recuperação de acesso", () => {
   it("normaliza o celular", () => {
@@ -25,5 +25,12 @@ describe("recuperação de acesso", () => {
   it("traduz os erros de senha", () => {
     expect(erroNovaSenha({ code: "same_password", message: "x" })).toMatch(/diferente/);
     expect(erroNovaSenha({ message: "x" })).toMatch(/Tente de novo/);
+  });
+
+  it("traduz os erros do cadastro e nunca mostra o texto em inglês", () => {
+    expect(erroCadastro({ code: "over_email_send_rate_limit", message: "email rate limit exceeded" })).toMatch(/e-mail de confirmação/);
+    expect(erroCadastro({ message: "email rate limit exceeded" })).toMatch(/e-mail de confirmação/);
+    expect(erroCadastro({ message: "User already registered" })).toMatch(/já tem cadastro/);
+    expect(erroCadastro({ message: "Something odd" })).toMatch(/Não foi possível criar a conta/);
   });
 });
