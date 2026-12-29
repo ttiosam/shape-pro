@@ -94,7 +94,7 @@ export default async function Privacidade({ searchParams }: { searchParams: Prom
           <div>
             <strong>Conquistas no feed da comunidade</strong>
             <span className="suave pequeno">
-              {postaConquistas ? "Ligado: níveis e desafios viram post sozinhos." : "Desligado: você publica só o que escolher."} Medidas e dados de saúde nunca vão para o feed.
+              {postaConquistas ? "Ligado: níveis e desafios viram post sozinhos." : "Desligado: você publica só o que escolher."} Medidas e dados de saúde nunca vão para o feed sozinhos.
             </span>
           </div>
           <form action={salvarConfigSocial}>
@@ -102,6 +102,13 @@ export default async function Privacidade({ searchParams }: { searchParams: Prom
             <input type="hidden" name="voltar" value="/app/privacidade" />
             <button type="submit" className="secundario">{postaConquistas ? "Desligar" : "Ligar"}</button>
           </form>
+        </li>
+        <li>
+          <div>
+            <strong>Antes e depois nas comunidades</strong>
+            <span className="suave pequeno">Só existe se você criar e publicar. Ao apagar o post, a imagem também é apagada.</span>
+          </div>
+          <Link className="botao secundario" href="/app/comunidade/grupos">Comunidades</Link>
         </li>
         <li>
           <div>

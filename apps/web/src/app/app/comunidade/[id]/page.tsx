@@ -29,10 +29,11 @@ export default async function PaginaComunidade({
   const { erro, ok } = await searchParams;
   const eu = await usuarioAtual();
   const eng = await engajamento();
-  const [{ data: lista }, { data: feed }, { data: modera }] = await Promise.all([
+  const [{ data: lista }, { data: feed }, { data: modera }, { data: opcoes }] = await Promise.all([
     eng.rpc("listar_comunidades"),
     eng.rpc("feed", { p_comunidade: id, p_limite: 30 }),
     eng.rpc("modera", { p_comunidade: id }),
+    eng.from("comunidade").select("antes_depois").eq("id", id).maybeSingle(),
   ]);
   const c = ((lista ?? []) as { id: string; nome: string; descricao: string | null; sigla: string; cor: string; fechada: boolean; membros: number; minha_situacao: string | null }[]).find((x) => x.id === id);
   if (!c) notFound();
@@ -67,7 +68,23 @@ export default async function PaginaComunidade({
       <Avisos erro={erro} ok={ok} />
 
       {membro ? (
-        <Compor eu={eu} comunidade={id} voltar={voltar} />
+        <>
+          <Compor eu={eu} comunidade={id} voltar={voltar} />
+          {opcoes?.antes_depois && (
+            <Link href={`${voltar}/antes-depois`} className="cartao-cor azul convite-antes-depois">
+              <span className="icone-quadrado" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="5" width="7" height="14" rx="2" />
+                  <rect x="14" y="5" width="7" height="14" rx="2" />
+                </svg>
+              </span>
+              <span>
+                <strong className="titulo-cartao">Criar meu antes e depois</strong>
+                <span>Junte duas fotos numa imagem pronta para postar</span>
+              </span>
+            </Link>
+          )}
+        </>
       ) : c.minha_situacao === "pendente" ? (
         <p className="cartao">Seu pedido para entrar foi enviado. Um moderador vai aprovar.</p>
       ) : (
@@ -97,7 +114,7 @@ export default async function PaginaComunidade({
 
       <div className="feed">
         {posts.map((p) => (
-          <CartaoPost key={p.id} post={p} eu={eu.id} voltar={voltar} />
+          <CartaoPost key={p.id} post={p} eu={eu.id} voltar={voltar} modero={Boolean(modera)} />
         ))}
         {posts.length === 0 && (c.fechada && !membro ? null : <p className="suave">Ninguém postou aqui ainda. Que tal ser o primeiro?</p>)}
       </div>

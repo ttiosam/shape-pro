@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { engajamento, exigirPapel } from "@/lib/dados";
@@ -19,6 +20,7 @@ async function criar(form: FormData) {
     descricao: String(form.get("descricao") ?? "").trim() || null,
     cor: String(form.get("cor") ?? "azul"),
     fechada: form.get("fechada") === "on",
+    antes_depois: form.get("antes_depois") === "on",
     criada_por: eu.id,
   });
   if (error) voltar(`erro=${encodeURIComponent(error.message)}`);
@@ -33,6 +35,17 @@ async function alternar(form: FormData) {
   revalidatePath("/admin/comunidades");
 }
 
+async function alternarAntesDepois(form: FormData) {
+  "use server";
+  await exigirPapel("admin");
+  const ligar = form.get("ligar") === "1";
+  const { data, error } = await (await engajamento())
+    .from("comunidade").update({ antes_depois: ligar }).eq("id", String(form.get("id"))).select("nome").single();
+  if (error) voltar(`erro=${encodeURIComponent(error.message)}`);
+  revalidatePath("/admin/comunidades");
+  voltar(`ok=${encodeURIComponent(`Antes e depois ${ligar ? "ligado" : "desligado"} em ${data?.nome}.`)}`);
+}
+
 async function resolver(form: FormData) {
   "use server";
   await exigirPapel("admin");
@@ -44,8 +57,18 @@ async function resolver(form: FormData) {
   revalidatePath("/admin/comunidades");
 }
 
+interface Comunidade {
+  id: string;
+  nome: string;
+  sigla: string;
+  fechada: boolean;
+  ativa: boolean;
+  antes_depois: boolean;
+}
+
 interface Denuncia {
   id: string;
+  post_id: string | null;
   motivo: string;
   detalhe: string | null;
   criada_em: string;
@@ -57,10 +80,10 @@ export default async function AdminComunidades({ searchParams }: { searchParams:
   const { erro, ok } = await searchParams;
   const eng = await engajamento();
   const [{ data: comunidades }, { data: denuncias }] = await Promise.all([
-    eng.from("comunidade").select("id, nome, sigla, fechada, ativa").order("nome"),
+    eng.from("comunidade").select("id, nome, sigla, fechada, ativa, antes_depois").order("nome"),
     eng
       .from("denuncia")
-      .select("id, motivo, detalhe, criada_em, post:post_id(texto, conquista), comentario:comentario_id(texto)")
+      .select("id, post_id, motivo, detalhe, criada_em, post:post_id(texto, conquista), comentario:comentario_id(texto)")
       .eq("status", "aberta")
       .order("criada_em"),
   ]);
@@ -78,7 +101,9 @@ export default async function AdminComunidades({ searchParams }: { searchParams:
           {((denuncias ?? []) as unknown as Denuncia[]).map((d) => (
             <tr key={d.id}>
               <td>{MOTIVOS_DENUNCIA[d.motivo] ?? d.motivo}{d.detalhe ? `: ${d.detalhe}` : ""}</td>
-              <td>{d.comentario?.texto ?? d.post?.texto ?? d.post?.conquista?.titulo ?? ""}</td>
+              <td>{d.comentario?.texto ?? d.post?.texto ?? d.post?.conquista?.titulo ?? ""}
+                {d.post_id && <> <Link href={`/app/comunidade/post/${d.post_id}`}>Ver post</Link></>}
+              </td>
               <td>
                 <form action={resolver} className="linha">
                   <input type="hidden" name="denuncia" value={d.id} />
@@ -107,29 +132,45 @@ export default async function AdminComunidades({ searchParams }: { searchParams:
           </select>
         </label>
         <label className="check"><input type="checkbox" name="fechada" /><span>Grupo fechado (entrada aprovada por moderador)</span></label>
+        <label className="check">
+          <input type="checkbox" name="antes_depois" />
+          <span>Antes e depois: membros podem criar e publicar a imagem com a nossa marca</span>
+        </label>
         <button type="submit">Criar</button>
       </form>
 
-      <h2>Comunidades</h2>
-      <table>
-        <thead><tr><th>Nome</th><th>Tipo</th><th>Situação</th><th></th></tr></thead>
-        <tbody>
-          {((comunidades ?? []) as { id: string; nome: string; sigla: string; fechada: boolean; ativa: boolean }[]).map((c) => (
-            <tr key={c.id}>
-              <td>{c.sigla} · {c.nome}</td>
-              <td>{c.fechada ? "Fechada" : "Aberta"}</td>
-              <td>{c.ativa ? "Ativa" : "Arquivada"}</td>
-              <td>
-                <form action={alternar}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <input type="hidden" name="ativa" value={c.ativa ? "1" : "0"} />
-                  <button type="submit" className="secundario">{c.ativa ? "Arquivar" : "Reativar"}</button>
-                </form>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h2>Suas comunidades</h2>
+      <p className="suave">Ligue o antes e depois só onde fizer sentido. Ao desligar, ninguém publica novos, e os que já estão no feed continuam lá.</p>
+      <div className="lista-comunidades">
+        {((comunidades ?? []) as Comunidade[]).map((c) => (
+          <section key={c.id} className="cartao pilha">
+            <div className="linha">
+              <strong className="titulo-cartao">{c.nome}</strong>
+              <span className="etiqueta">{c.fechada ? "Fechada" : "Aberta"}</span>
+              <span className={`etiqueta ${c.ativa ? "ok" : ""}`}>{c.ativa ? "Ativa" : "Arquivada"}</span>
+            </div>
+            <form action={alternarAntesDepois} className="linha" style={{ justifyContent: "space-between" }}>
+              <input type="hidden" name="id" value={c.id} />
+              <input type="hidden" name="ligar" value={c.antes_depois ? "0" : "1"} />
+              <span>
+                Antes e depois: <strong>{c.antes_depois ? "ligado" : "desligado"}</strong>
+              </span>
+              <button type="submit" className={c.antes_depois ? "secundario" : undefined} aria-label={`${c.antes_depois ? "Desligar" : "Ligar"} antes e depois em ${c.nome}`}>
+                {c.antes_depois ? "Desligar" : "Ligar"}
+              </button>
+            </form>
+            <div className="acoes-form">
+              {c.ativa && <Link href={`/app/comunidade/${c.id}`} className="botao secundario">Abrir</Link>}
+              <form action={alternar}>
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="ativa" value={c.ativa ? "1" : "0"} />
+                <button type="submit" className="secundario">{c.ativa ? "Arquivar" : "Reativar"}</button>
+              </form>
+            </div>
+          </section>
+        ))}
+        {(comunidades ?? []).length === 0 && <p className="suave">Nenhuma comunidade criada ainda.</p>}
+      </div>
     </main>
   );
 }

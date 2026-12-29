@@ -67,6 +67,14 @@ async function executar(form: FormData) {
       .remove(avatares.map((a) => `${usuario}/${a.name}`));
     if (e) avisos.push(`Foto de perfil: ${e.message}`);
   }
+  for (;;) {
+    const { data: imagens, error: eLista } = await servico.storage.from("comunidade").list(usuario);
+    const { error: e } = imagens?.length
+      ? await servico.storage.from("comunidade").remove(imagens.map((a) => `${usuario}/${a.name}`))
+      : { error: null };
+    if (eLista ?? e) avisos.push(`Imagens da comunidade: ${(eLista ?? e)!.message}`);
+    if (eLista || e || (imagens?.length ?? 0) < 100) break;
+  }
   const { error: eAuth } = await servico.auth.admin.updateUserById(usuario, {
     email: `excluido-${usuario}@excluido.invalid`,
     email_confirm: true,

@@ -11,7 +11,7 @@ export interface PostDoFeed {
   autor_nivel: string | null;
   comunidade_id: string | null;
   comunidade_nome: string | null;
-  tipo: "texto" | "conquista";
+  tipo: "texto" | "conquista" | "antes_depois";
   texto: string | null;
   conquista: { tipo: string; titulo: string; detalhe: string; valor: string } | null;
   oculto: boolean;
@@ -44,11 +44,14 @@ export function CartaoPost({
   eu,
   voltar = "/app/comunidade",
   compacto = false,
+  modero = false,
 }: {
   post: PostDoFeed;
   eu: string;
   voltar?: string;
   compacto?: boolean;
+  /** Quem modera pode apagar o post de outra pessoa. */
+  modero?: boolean;
 }) {
   const meu = post.autor_id === eu;
   const destino = `${voltar}#post-${post.id}`;
@@ -64,9 +67,21 @@ export function CartaoPost({
           </span>
         </div>
         {post.tipo === "conquista" && <span className="etiqueta destaque">Conquista</span>}
+        {post.tipo === "antes_depois" && <span className="etiqueta destaque">Antes e depois</span>}
       </header>
       {post.oculto && <p className="aviso pequeno">Escondido por denúncias, aguardando a moderação. Só você vê.</p>}
       {post.conquista && <SeloConquista c={post.conquista} />}
+      {post.tipo === "antes_depois" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/app/comunidade/foto/${post.id}`}
+          alt={`Antes e depois de ${post.autor_nome}`}
+          className="post-imagem"
+          width={1080}
+          height={1350}
+          loading="lazy"
+        />
+      )}
       {post.texto && <p className="post-texto">{post.texto}</p>}
       {!compacto && (
         <footer className="post-acoes">
@@ -89,16 +104,17 @@ export function CartaoPost({
               Stories
             </Link>
           )}
-          {meu ? (
+          {(meu || modero) && (
             <form action={apagarPost} style={{ marginLeft: "auto" }}>
               <input type="hidden" name="post" value={post.id} />
-              <input type="hidden" name="voltar" value={voltar} />
+              <input type="hidden" name="voltar" value={voltar.includes("/post/") ? (post.comunidade_id ? `/app/comunidade/${post.comunidade_id}` : "/app/comunidade") : voltar} />
               <button type="submit" className="pilula" aria-label="Apagar post">
                 Apagar
               </button>
             </form>
-          ) : (
-            <Link href={`/app/comunidade/post/${post.id}#denunciar`} className="pilula" style={{ marginLeft: "auto" }} aria-label="Denunciar post">
+          )}
+          {!meu && (
+            <Link href={`/app/comunidade/post/${post.id}#denunciar`} className="pilula" style={modero ? undefined : { marginLeft: "auto" }} aria-label="Denunciar post">
               Denunciar
             </Link>
           )}

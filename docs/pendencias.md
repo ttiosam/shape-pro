@@ -72,3 +72,5 @@ Nenhuma trava o desenvolvimento; todas precisam estar resolvidas antes do lança
 - [ ] Temporada "Em Movimento": enviar artes, vídeo, foto, preço, data do lançamento e quantidade por tamanho em `/admin/temporadas` antes de publicar.
 - [ ] Temporadas: a missão "ir a um evento" depende do módulo de eventos com check-in (M4).
 - [ ] Temporadas: o estoque é um total somando as lojas. Confirmar se é preciso separar por loja.
+- [ ] Antes e depois: revisão jurídica antes de ligar em comunidade com nome de suplemento. A Anvisa lista "ganho de massa muscular" e
+      "perda de peso" entre as alegações proibidas para suplementos. Reusar a imagem de um cliente em propaganda exige autorização própria.

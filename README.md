@@ -43,6 +43,14 @@ https://claude.ai/artifact/718Mfbdy8EPg6XgtP9vHcg
   vai chegar (ranking e integrações), sempre desligado até a pessoa autorizar.
 - Pontos: treino concluído passou a valer 8 coins (XP continua 10), para missões, eventos e reavaliações caberem no teto de 300.
 
+### Antes e depois nas comunidades
+
+- O admin liga ou desliga a opção em cada comunidade, em `/admin/comunidades` (nasce desligada). Desligar impede novas imagens e mantém as publicadas.
+- Com a opção ligada, o membro monta a imagem em `/app/comunidade/[id]/antes-depois`: duas fotos com enquadramento, peso antes e depois
+  (a diferença vira o título), período e descrição, nos formatos Feed (1080 × 1350) e Stories (1080 × 1920), com logo e cores da marca.
+- As fotos originais não saem do aparelho. Publicar exige autorização marcada na hora e envia só a imagem pronta para o bucket
+  privado `comunidade`, aberta apenas a quem pode ver o post. Apagar o post apaga o arquivo; admin e moderadores também podem apagar.
+
 ### Etapa 0: fundação
 
 - Monorepo pnpm com o app web (Next.js, PWA) e o pacote do motor de protocolos (etapa 1).

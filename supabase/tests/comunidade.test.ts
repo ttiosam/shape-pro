@@ -209,3 +209,66 @@ describe("perfis e LGPD", () => {
     expect([posts, membros]).toEqual(["0", "0"]);
   });
 });
+
+describe("antes e depois", () => {
+  const publicar = (c: string, u: string, { autorizo = true, imagem = `${u}/${n++}.jpg` } = {}) =>
+    como(db, u, async () => (await q("select engajamento.publicar_antes_depois($1, $2, $3) as id", [c, imagem, autorizo]))[0].id as string);
+  const entrar = async (c: string, u: string) => {
+    await como(db, u, () => q("select engajamento.entrar_comunidade($1)", [c]));
+    await como(db, admin, () => q("select engajamento.aprovar_membro($1, $2)", [c, u]));
+  };
+  const ligar = (c: string, uid = admin, valor = true) =>
+    como(db, uid, () => q("update engajamento.comunidade set antes_depois = $2 where id = $1 returning id", [c, valor]));
+
+  it("nasce desligado e só o admin liga", async () => {
+    const c = await comunidade();
+    const u = await nova();
+    await entrar(c, u);
+    await expect(publicar(c, u)).rejects.toThrow(/não está ligado/);
+    expect(await ligar(c, u)).toHaveLength(0);
+    await ligar(c);
+    const id = await publicar(c, u);
+    const [post] = await como(db, u, () => q("select tipo, texto from engajamento.feed($1)", [c]));
+    expect(post).toMatchObject({ tipo: "antes_depois", texto: null });
+    // Desligar impede novas imagens e mantém as que já estavam lá.
+    await ligar(c, admin, false);
+    await expect(publicar(c, u)).rejects.toThrow(/não está ligado/);
+    expect(await como(db, u, () => q("select id from engajamento.feed(p_post => $1)", [id]))).toHaveLength(1);
+  });
+
+  it("exige ser membro, autorizar e usar a própria imagem", async () => {
+    const c = await comunidade();
+    const [u, fora] = [await nova(), await nova()];
+    await ligar(c);
+    await entrar(c, u);
+    await expect(publicar(c, fora)).rejects.toThrow(/Entre na comunidade/);
+    await expect(publicar(c, u, { autorizo: false })).rejects.toThrow(/Autorize/);
+    await expect(publicar(c, u, { imagem: `${fora}/1.jpg` })).rejects.toThrow(/Imagem inválida/);
+    await expect(
+      como(db, u, () => q("insert into engajamento.post (comunidade_id, tipo, imagem_path) values ($1, 'antes_depois', $2)", [c, `${u}/x.jpg`])),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("o arquivo só abre para quem pode ver o post, e fecha quando ele é apagado", async () => {
+    const c = await comunidade(true);
+    const [u, membro, fora] = [await nova(), await nova(), await nova()];
+    await ligar(c);
+    await entrar(c, u);
+    await entrar(c, membro);
+    const imagem = `${u}/fechada.jpg`;
+    const id = await publicar(c, u, { imagem });
+    const ve = (quem: string) => como(db, quem, async () => (await q("select engajamento.pode_ver_imagem($1) as v", [imagem]))[0].v);
+    expect([await ve(u), await ve(membro), await ve(fora)]).toEqual([true, true, false]);
+    await como(db, u, () => q("delete from engajamento.post where id = $1", [id]));
+    expect(await ve(membro)).toBe(false);
+  });
+
+  it("aceita denúncia de foto imprópria", async () => {
+    const c = await comunidade();
+    const [u, v] = [await nova(), await nova()];
+    await ligar(c);
+    await entrar(c, u);
+    const id = await publicar(c, u);
+    await como(db, v, () => q("insert into engajamento.denuncia (post_id, motivo) values ($1, 'imagem')", [id]));
+  });
+});
