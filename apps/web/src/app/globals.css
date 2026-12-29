@@ -366,6 +366,18 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .comunidade-cartao[style*="superficie-2"] { color: var(--cor-texto); }
 .previa-stories { width: min(100%, 320px); height: auto; border-radius: 24px; justify-self: center; box-shadow: 0 10px 30px rgb(0 0 0 / 0.4); }
 
+.post-imagem { width: 100%; height: auto; border-radius: 18px; display: block; background: var(--grad-escuro); }
+.convite-antes-depois { display: flex; align-items: center; gap: 14px; }
+.gerador { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.gerador h2 { margin: 0; }
+.gerador input:not([type="checkbox"], .sr), .gerador textarea, .gerador select { width: 100%; min-width: 0; }
+.gerador .dupla { align-items: start; }
+.gerador input[type="range"] { padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--cor-destaque); min-height: 28px; }
+.gerador-foto { align-content: start; }
+.gerador-foto .botao { text-align: center; padding: 12px 8px; }
+.gerador-foto .sr:focus-visible + .botao { outline: 3px solid var(--cor-claro); outline-offset: 2px; }
+.previa-antes-depois { width: min(100%, 360px); height: auto; border-radius: 20px; justify-self: center; box-shadow: var(--sombra-2); touch-action: none; cursor: grab; }
+
 /* Boas-vindas */
 .boas-vindas { max-width: 640px; display: grid; gap: 16px; }
 .hero {

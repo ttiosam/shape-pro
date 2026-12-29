@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { engajamento, usuarioAtual } from "@/lib/dados";
+import { BUCKET_COMUNIDADE } from "@/lib/antes-depois";
+import { clienteServico } from "@/lib/servico";
+import { supabaseServidor } from "@/lib/supabase/server";
 
 function voltar(form: FormData, q?: string): never {
   const para = String(form.get("voltar") ?? "/app/comunidade");
@@ -22,6 +25,20 @@ export async function postar(form: FormData) {
   if (error) erro(form, error.message.includes("row-level") ? "Entre na comunidade para postar nela." : error.message);
   revalidatePath("/app/comunidade", "layout");
   voltar(form);
+}
+
+/** Publica a imagem já enviada ao storage. Devolve a mensagem de erro, ou null. */
+export async function publicarAntesDepois(comunidade: string, imagem: string, autorizo: boolean, texto: string): Promise<string | null> {
+  await usuarioAtual();
+  const { error } = await (await engajamento()).rpc("publicar_antes_depois", {
+    p_comunidade: comunidade,
+    p_imagem: imagem,
+    p_autorizo: autorizo,
+    p_texto: texto,
+  });
+  if (error) return error.message;
+  revalidatePath("/app/comunidade", "layout");
+  return null;
 }
 
 export async function alternarForca(form: FormData) {
@@ -61,8 +78,21 @@ export async function denunciar(form: FormData) {
 }
 
 export async function apagarPost(form: FormData) {
-  await usuarioAtual();
-  await (await engajamento()).from("post").delete().eq("id", String(form.get("post")));
+  const eu = await usuarioAtual();
+  // O banco só apaga se a pessoa é a autora, modera a comunidade ou é admin.
+  const { data } = await (await engajamento()).from("post").delete().eq("id", String(form.get("post"))).select("*").maybeSingle();
+  if (!data) erro(form, "Não foi possível apagar este post.");
+  if (data?.imagem_path) {
+    // Moderador não tem acesso à pasta de outra pessoa: o servidor apaga o arquivo.
+    // O post já saiu, e com ele o acesso à imagem; uma falha aqui não volta atrás.
+    try {
+      const cliente = data.autor_id === eu.id ? await supabaseServidor() : clienteServico();
+      const { error } = await cliente.storage.from(BUCKET_COMUNIDADE).remove([data.imagem_path]);
+      if (error) throw error;
+    } catch (e) {
+      console.error("Imagem do post não foi apagada do storage", e);
+    }
+  }
   revalidatePath("/app", "layout");
   voltar(form);
 }

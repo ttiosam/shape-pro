@@ -23,5 +23,6 @@ export const MOTIVOS_DENUNCIA: Record<string, string> = {
   ofensivo: "Ofensivo ou desrespeitoso",
   spam: "Propaganda ou spam",
   saude: "Expõe dados de saúde de alguém",
+  imagem: "Foto imprópria ou de outra pessoa",
   outro: "Outro motivo",
 };
