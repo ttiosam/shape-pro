@@ -376,7 +376,21 @@ button:focus-visible, .botao:focus-visible, a:focus-visible { outline: 3px solid
 .gerador-foto { align-content: start; }
 .gerador-foto .botao { text-align: center; padding: 12px 8px; }
 .gerador-foto .sr:focus-visible + .botao { outline: 3px solid var(--cor-claro); outline-offset: 2px; }
-.previa-antes-depois { width: min(100%, 360px); height: auto; border-radius: 20px; justify-self: center; box-shadow: var(--sombra-2); touch-action: none; cursor: grab; }
+.previa-antes-depois { width: min(100%, 360px); height: auto; border-radius: 20px; justify-self: center; box-shadow: var(--sombra-2); }
+.ajuste-previa { position: relative; border-radius: 16px; overflow: hidden; max-width: 460px; width: 100%; justify-self: center; background: var(--cor-destaque); }
+.ajuste-previa canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.ajuste-previa canvas:active { cursor: grabbing; }
+.ajuste-guias, .ajuste-ativa { position: absolute; pointer-events: none; }
+.ajuste-guias {
+  inset: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 calc(12.5% - 1px), rgb(255 255 255 / 0.55) calc(12.5% - 1px) 12.5%);
+}
+.ajuste-ativa { top: 0; bottom: 0; width: 49.4%; border: 3px solid var(--cor-claro); border-radius: 16px 4px 4px 16px; }
+.ajuste-ativa.antes { left: 0; }
+.ajuste-ativa.depois { right: 0; border-radius: 4px 16px 16px 4px; }
+.ajuste-controles { display: grid; gap: 4px; }
+.ajuste-controles label { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
+.ajuste-controles button { justify-self: start; margin-top: 4px; }
 
 /* Boas-vindas */
 .boas-vindas { max-width: 640px; display: grid; gap: 16px; }
