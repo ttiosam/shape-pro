@@ -101,4 +101,18 @@ describe("modelo 3D", () => {
     const p = await como(db, aluno, async () => (await q1("select saude.ler_programa($1) as p", [id])).p);
     expect(p.treinos[0].exercicios[0].exercicio.modelo_3d_path).toBe("/exercicios/triceps-testa.glb");
   });
+
+  it("primeiro grupo de 5 exercícios tem vídeo, capa e modelo 3D próprios", async () => {
+    const { rows } = await db.query(
+      "select nome, animacao_path, animacao_capa_path, modelo_3d_path, animacao_fonte from treino.exercicio where criado_por is null and nome = any($1) order by nome",
+      [["Supino reto com barra", "Rosca martelo", "Puxada frontal", "Agachamento livre", "Levantamento terra"]],
+    );
+    expect(rows).toHaveLength(5);
+    for (const r of rows) {
+      expect(r.modelo_3d_path).toMatch(/^\/exercicios\/[a-z-]+\.glb$/);
+      expect(r.animacao_path).toBe(r.modelo_3d_path.replace(".glb", ".mp4"));
+      expect(r.animacao_capa_path).toBe(r.modelo_3d_path.replace(".glb", ".jpg"));
+      expect(r.animacao_fonte).toBe("Meu Shape (animação própria)");
+    }
+  });
 });
